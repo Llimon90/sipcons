@@ -24,7 +24,8 @@ END$$
 CREATE PROCEDURE servidesk_017_columna(IN p VARCHAR(20), IN tabla VARCHAR(64))
 BEGIN
     IF (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_NAME = CONCAT(p, tabla) AND COLUMN_NAME = 'sucursal_id') = 0 THEN
+        AND CONVERT(TABLE_NAME USING utf8mb4) = CONVERT(CONCAT(p, tabla) USING utf8mb4)
+        AND CONVERT(COLUMN_NAME USING utf8mb4) = CONVERT('sucursal_id' USING utf8mb4)) = 0 THEN
         CALL servidesk_017_ejecutar(p, CONCAT('ALTER TABLE `{p}', tabla, '` ADD COLUMN sucursal_id INT(11) DEFAULT NULL, ADD KEY idx_sucursal_id (sucursal_id)'));
     END IF;
 END$$
@@ -100,7 +101,7 @@ BEGIN
         FETCH c INTO eid;
         IF fin THEN LEAVE ciclo; END IF;
         IF (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
-            AND TABLE_NAME = CONCAT('e', eid, '_padron_equipos')) > 0 THEN
+            AND CONVERT(TABLE_NAME USING utf8mb4) = CONVERT(CONCAT('e', eid, '_padron_equipos') USING utf8mb4)) > 0 THEN
             CALL servidesk_017_empresa(CONCAT('e', eid, '_'));
         END IF;
     END LOOP;
