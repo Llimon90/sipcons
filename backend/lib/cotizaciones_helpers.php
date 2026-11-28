@@ -764,6 +764,10 @@ function cotCrearDesdeIncidencia(PDO $pdo, int $incidenciaId, bool $conRefaccion
     if ($conRefacciones) {
         $partidas = cotPartidasDeConsumos($pdo, $incidenciaId);
         if (!$partidas) throw new CotizacionException('Esta orden de servicio no tiene conceptos aplicados. Regístralos en «Conceptos aplicados» o crea la cotización en blanco.');
+        // D-51: los precios aplicados están congelados y son NETOS (sin IVA). "Cotizar lo
+        // aplicado" es la excepción al default "Incluye IVA" de Mi empresa (#7): aquí el IVA
+        // va por encima, nunca se descuenta del precio congelado.
+        $base['datos']['precios_incluyen_iva'] = 0;
         $inc = $base['incidencia'];
         $base['datos']['notas_cliente'] = implode("\n", array_filter([
             trim((string)$inc['falla']) !== '' ? 'Servicio: ' . trim($inc['falla']) : '',
