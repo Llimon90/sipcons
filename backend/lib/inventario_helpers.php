@@ -272,8 +272,9 @@ function invTieneSeries(PDO $pdo): bool {
 }
 
 /**
- * D-45: si el artículo controla serie, exige un N/S por pieza (cantidad entera, sin repetir)
- * y devuelve las series ya limpias; si no, devuelve [].
+ * D-45 / #3a: si el artículo controla serie, el N/S es OPCIONAL: acepta de 0 a <cantidad>
+ * números de serie (cantidad entera, sin repetir) y devuelve las series ya limpias; si no
+ * controla serie, devuelve [].
  */
 function invSeriesExigidas(PDO $pdo, int $articuloId, float $cantidad, $series): array {
     if (!invTieneSeries($pdo)) return [];

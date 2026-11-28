@@ -85,21 +85,34 @@ prueba('D-48: el estado de cuenta del cliente solo lo ve quien tiene Finanzas', 
 
 grupo('Serie de refacciones (D-45)');
 
-prueba('D-45: un artículo que controla serie pide un N/S por pieza al aplicarlo y lo guarda en el movimiento', function () use ($empK, $adminK) {
+prueba('D-45 · #3a: el N/S de una refacción con control de serie es opcional; si se captura, se guarda sin repetir', function () use ($empK, $adminK) {
     global $pdo;
     como($empK, $adminK, 'Administrador');
     $pdo->prepare("INSERT INTO inventario_articulos (sku, nombre, categoria, controla_existencia, controla_serie, unidad, existencia, precio_venta) VALUES (?, 'Celda de carga', 'Refacción', 1, 1, 'pza', 5, 900)")
         ->execute(['CS-' . bin2hex(random_bytes(3))]);
     $art = (int)$pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO incidencias (numero_incidente, cliente, contacto, sucursal, fecha, categoria, estatus, falla, tecnico) VALUES (?, 'Cliente Credito', 'x', '', CURDATE(), 'General', 'Abierto', 'x', '')")
-        ->execute(['KS-' . bin2hex(random_bytes(3))]);
-    $orden = (int)$pdo->lastInsertId();
-    $inv = fn(array $j) => llamar($empK, $adminK, 'Administrador', 'POST', 'backend/inventario.php', ['get' => ['accion' => 'consumir_incidencia'], 'json' => $j]);
-    $r = $inv(['incidencia_id' => $orden, 'articulo_id' => $art, 'cantidad' => 2]);
-    igual(422, $r['http'], 'sin series:');
-    $r = $inv(['incidencia_id' => $orden, 'articulo_id' => $art, 'cantidad' => 2, 'series' => ['A1', 'A1']]);
+    $nuevaOrden = function () use ($pdo) {
+        $pdo->prepare("INSERT INTO incidencias (numero_incidente, cliente, contacto, sucursal, fecha, categoria, estatus, falla, tecnico) VALUES (?, 'Cliente Credito', 'x', '', CURDATE(), 'General', 'Abierto', 'x', '')")
+            ->execute(['KS-' . bin2hex(random_bytes(3))]);
+        return (int)$pdo->lastInsertId();
+    };
+    $inv = fn(int $orden, array $j) => llamar($empK, $adminK, 'Administrador', 'POST', 'backend/inventario.php',
+        ['get' => ['accion' => 'consumir_incidencia'], 'json' => array_merge(['incidencia_id' => $orden, 'articulo_id' => $art], $j)]);
+
+    // #3a: el N/S ya NO es obligatorio; aplicar sin series se acepta
+    $sinSerie = $nuevaOrden();
+    $r = $inv($sinSerie, ['cantidad' => 1]);
+    igual(200, $r['http'], 'sin series (opcional): ' . mb_substr($r['texto'], 0, 150));
+
+    // Validaciones que siguen vigentes: repetidas y más series que piezas
+    $orden = $nuevaOrden();
+    $r = $inv($orden, ['cantidad' => 2, 'series' => ['A1', 'A1']]);
     igual(422, $r['http'], 'series repetidas:');
-    $r = $inv(['incidencia_id' => $orden, 'articulo_id' => $art, 'cantidad' => 2, 'series' => ['A1', 'A2']]);
+    $r = $inv($orden, ['cantidad' => 1, 'series' => ['A1', 'A2']]);
+    igual(422, $r['http'], 'más series que piezas:');
+
+    // Con una serie por pieza se aceptan y se guardan en el movimiento
+    $r = $inv($orden, ['cantidad' => 2, 'series' => ['A1', 'A2']]);
     igual(200, $r['http'], 'con series (' . mb_substr($r['texto'], 0, 150) . '):');
     como($empK, $adminK, 'Administrador');
     igual('A1, A2', $pdo->query("SELECT numero_serie FROM inventario_movimientos WHERE referencia_tipo = 'incidencia' AND referencia_id = $orden AND articulo_id = $art")->fetchColumn(), 'series en el movimiento:');

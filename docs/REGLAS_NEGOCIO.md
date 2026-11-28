@@ -196,6 +196,12 @@ en la interfaz, así que se quita.
   - Al importar el padrón, el próximo mantenimiento es el siguiente que toca a partir de hoy, con meses de calendario (L-21).
   - Una orden Completado con fecha futura no es «programada» (L-34). En solo lectura, consultar no escribe nada (L-20).
   - Notas de crédito y gastos no llevan fecha futura; un cobro no es anterior a la fecha de su cuenta (L-26).
+- D-61 **IVA, moneda y N/S en cotizaciones y órdenes** (decisiones del dueño, 2026-11-28; `tests/cotizaciones_test.php`, `tests/cobro_orden_test.php`, `tests/inventario_valor_test.php`, `tests/numero_serie_orden_test.php`, `tests/credito_series_test.php`):
+  - **IVA (#6):** la cotización usa **siempre el IVA general de Mi empresa**, no el `tasa_iva` por artículo (migración 024). El `tasa_iva` por artículo aplica solo al **cobro directo de una OS sin cotización** (`finConceptosDeOrden`). Esto aclara el comentario de la migración 024, que decía que el `tasa_iva` del artículo era el default en cotización.
+  - **"Incluye IVA" (#7):** el check "Precios incluyen IVA" viene **activado por defecto** desde Mi empresa al crear una cotización nueva; se puede apagar por fila.
+  - **"Cotizar lo aplicado":** los precios aplicados están congelados y son **netos** (sin IVA); aquí el IVA va **por encima** y nunca se descuenta del precio congelado (excepción al default anterior). El tipo de cambio de Mi empresa convierte a pesos lo aplicado en USD; la cotización es de una sola moneda.
+  - **N/S opcional (#3a):** para una refacción/consumible con control de serie, el número de serie es **opcional** (de 0 a `cantidad`, sin repetir, no más que piezas). Si se captura, queda en el movimiento.
+  - **N/S del equipo (#2):** la serie del equipo atendido se captura en **"Equipos atendidos"** (D-41), no en el encabezado de la OS. Al editar una orden sin ese campo, el `numero_serie` histórico **no se borra**.
 
 ### 0.4 Notificaciones y adopción
 

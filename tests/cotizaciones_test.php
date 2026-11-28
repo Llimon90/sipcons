@@ -404,15 +404,17 @@ prueba('INV-MON-2: artículo en USD cotizado en MXN se multiplica por tipo_cambi
     igual(850.0, (float)$cot['partidas'][0]['precio_unitario'], 'artículo USD en cotización MXN con tc=17 debe quedar $850 MXN');
 });
 
-prueba('INV-IVA-1: artículo con tasa_iva=0.08 en cotización usa 8% de IVA al cargarlo del catálogo', function () use ($empA, $adminA, $cA) {
+prueba('INV-IVA-1 · D-61: la cotización usa el IVA de Mi empresa, no el tasa_iva del artículo', function () use ($empA, $adminA, $cA) {
     global $pdo;
     como($empA, $adminA, 'Administrador');
-    // Requires tasa_iva column (migration 024); fails before that
+    // Decisión #6 → D-61 (REGLAS_NEGOCIO, 2026-11-28): el artículo trae 8%, pero la cotización usa
+    // SIEMPRE el IVA general de Mi empresa (16% por defecto). El tasa_iva por artículo (mig. 024)
+    // solo aplica al cobro directo de una OS sin cotización.
     $pdo->prepare("UPDATE inventario_articulos SET tasa_iva = 0.08 WHERE id = ?")->execute([$cA['cap']]);
     $cot = cotGuardar($pdo, 0,
         ['cliente_id' => $cA['cliente'], 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')),
          'moneda' => 'MXN', 'precios_incluyen_iva' => 0],
         [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 1000]]);
-    igual(0.08, (float)$cot['partidas'][0]['tasa_iva'], 'partida debe usar tasa_iva del artículo (8%)');
-    igual(80.0, (float)$cot['iva_total'], 'IVA total debe ser $80 (8% de $1000)');
+    igual(0.16, (float)$cot['partidas'][0]['tasa_iva'], 'partida debe usar el IVA de Mi empresa (16%)');
+    igual(160.0, (float)$cot['iva_total'], 'IVA total debe ser $160 (16% de $1000)');
 });
