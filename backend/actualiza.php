@@ -226,10 +226,11 @@ try {
         rechazar(503, 'migracion_pendiente', 'Falta aplicar la actualización 010 de la base de datos para guardar motivos de estatus. Avisa al administrador del sistema.');
     }
 
-    $tieneSerie = array_key_exists('numero_serie', $anterior);
-    if ($tieneSerie) {
-        $serie = trim((string)($_POST['numero_serie'] ?? ''));
-        $valores['numero_serie'] = $serie !== '' ? $serie : null;
+    // #2/D-41: la serie se captura en "Equipos atendidos"; el encabezado ya no la manda.
+    // Solo se escribe si el formulario la trae explícitamente; si no, conserva el histórico.
+    $serieDecision = incNumeroSerieAEscribir($anterior, $_POST);
+    if ($serieDecision['tocar']) {
+        $valores['numero_serie'] = $serieDecision['valor'];
     }
 
     $sets = implode(', ', array_map(fn($c) => "`$c` = ?", array_keys($valores)));

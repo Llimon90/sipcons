@@ -19,6 +19,25 @@ function versionIncidencia(array $fila): string {
     return hash('sha256', json_encode($normal, JSON_UNESCAPED_UNICODE));
 }
 
+/**
+ * #2 / D-41: la serie del equipo se captura en "Equipos atendidos", no en el
+ * encabezado de la orden. Al editar una OS el formulario ya no manda
+ * numero_serie, y la columna histórica NO se debe borrar.
+ *
+ * Devuelve ['tocar' => bool, 'valor' => ?string]:
+ *  - solo se escribe si la columna existe ($anterior la trae) Y el formulario
+ *    mandó el campo explícitamente ($post lo trae);
+ *  - si lo manda vacío, se limpia a NULL (alguien lo borró a propósito);
+ *  - si no lo manda, no se toca (conserva el histórico).
+ */
+function incNumeroSerieAEscribir(array $anterior, array $post): array {
+    if (!array_key_exists('numero_serie', $anterior) || !array_key_exists('numero_serie', $post)) {
+        return ['tocar' => false, 'valor' => null];
+    }
+    $serie = trim((string)$post['numero_serie']);
+    return ['tocar' => true, 'valor' => $serie !== '' ? $serie : null];
+}
+
 /** La incidencia como la usa el frontend (técnicos como lista, archivos, versión). */
 function incidenciaParaFrontend(PDO $pdo, array $fila): array {
     $datos = $fila;

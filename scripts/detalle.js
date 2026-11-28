@@ -272,7 +272,6 @@ async function configurarClienteYContacto(clienteOriginal) {
         }
     });
 
-    AppSerie.vincular(inputCliente, document.getElementById('lista-series'));
     if (window.AppSucursales) AppSucursales.vincular(inputCliente, document.getElementById('sucursal'));  // D-44
 
     // Cliente que no existe: se crea aquí mismo y queda seleccionado
@@ -398,12 +397,6 @@ function createFormHTML(data, tecnicosLista) {
                     <input type="date" id="fecha" value="${escHTML(data.fecha || '')}" required>
                     <small id="aviso-programada" class="texto-suave" hidden><i class="fas fa-calendar-alt"></i> Programada: aparece en la bandeja ese día.</small>
                 </div>
-            </div>
-
-            <div class="form-campo">
-                <label for="numero_serie">NÚMERO DE SERIE DEL EQUIPO (opcional):</label>
-                <input type="text" id="numero_serie" list="lista-series" autocomplete="off" maxlength="100" placeholder="Selecciona del padrón o escribe la serie" value="${escapeAttr(data.numero_serie)}">
-                <datalist id="lista-series"></datalist>
             </div>
 
             <div class="form-campo">
@@ -632,7 +625,7 @@ function setupTecnicosMultiples(tecnicosLista) {
 // =====================================================================
 
 const CAMPOS_FORM = ['reporte_cliente', 'cliente', 'contacto', 'sucursal', 'categoria', 'fecha',
-    'numero_serie', 'estatus', 'motivo_estatus', 'falla', 'accion', 'notas'];
+    'estatus', 'motivo_estatus', 'falla', 'accion', 'notas'];
 
 // Lista cerrada de estatus (docs/REGLAS_NEGOCIO.md 0.1); la valida el servidor
 const ESTATUS_ORDEN = ['Abierto', 'Asignado', 'En proceso', 'Pendiente', 'Completado',
@@ -640,7 +633,7 @@ const ESTATUS_ORDEN = ['Abierto', 'Asignado', 'En proceso', 'Pendiente', 'Comple
 
 const NOMBRES_CAMPO = {
     reporte_cliente: '# Reporte del cliente', cliente: 'Cliente', contacto: 'Contacto',
-    sucursal: 'Sucursal', categoria: 'Categoría', fecha: 'Fecha', numero_serie: 'Número de serie',
+    sucursal: 'Sucursal', categoria: 'Categoría', fecha: 'Fecha',
     estatus: 'Estatus', motivo_estatus: 'Motivo del estatus', falla: 'Motivo del servicio', accion: 'Trabajo realizado', notas: 'Notas', tecnicos: 'Técnicos'
 };
 
@@ -671,7 +664,6 @@ function leerFormulario() {
         const el = document.getElementById(campo);
         valores[campo] = el ? el.value : '';
     });
-    valores.numero_serie = valores.numero_serie.trim();
     // El motivo solo cuenta si el estatus lo pide (campo visible); si no, el servidor lo borra
     if (window.AppEstatus) valores.motivo_estatus = AppEstatus.motivoEstatus();
     valores.tecnicos = Array.from(document.querySelectorAll('.tecnico-select'))
@@ -685,7 +677,6 @@ function valoresDeDatos(datos) {
     const valores = {};
     CAMPOS_FORM.forEach(campo => { valores[campo] = datos[campo] == null ? '' : String(datos[campo]); });
     valores.fecha = valores.fecha.substring(0, 10);
-    valores.numero_serie = valores.numero_serie.trim();
     valores.tecnicos = (Array.isArray(datos.tecnico) ? datos.tecnico : []).filter(Boolean);
     return valores;
 }
