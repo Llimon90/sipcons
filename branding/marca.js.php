@@ -23,7 +23,7 @@ $publico = [
     // Sesión dentro de una empresa cliente: su nombre (y su logo, si lo subió)
     // van en el pie de la barra lateral, junto al usuario
     'cliente'   => EmpresaContexto::$id !== null,
-    'logo_propio' => EmpresaContexto::$id !== null && $b['logo'] !== env('APP_LOGO', 'img/logo.svg'),
+    'logo_propio' => EmpresaContexto::$id !== null && $b['logo'] !== env('APP_LOGO', 'img/logo-sipcons.png'),
     'favicon'   => $b['favicon'],
     'pie_login' => $b['pie_login'],
     'aviso_privacidad' => $b['aviso_privacidad'],

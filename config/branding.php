@@ -57,10 +57,10 @@ function brandConfig(): array {
     if (isset($cache[$clave])) return $cache[$clave];
 
     $cfg = [
-        'nombre'      => env('APP_NAME', 'Sistema'),
+        'nombre'      => env('APP_NAME', 'SIPCONS'),
         'eslogan'     => env('APP_TAGLINE', 'Gestión de servicios y mantenimiento'),
-        'empresa'     => env('APP_COMPANY', env('APP_NAME', 'Sistema')),
-        'logo'        => env('APP_LOGO', 'img/logo.svg'),
+        'empresa'     => env('APP_COMPANY', env('APP_NAME', 'SIPCONS')),
+        'logo'        => env('APP_LOGO', 'img/logo-sipcons.png'),
         'favicon'     => env('APP_FAVICON', ''),
         'pie_login'   => env('APP_LOGIN_FOOTER', 'Uso exclusivo de personal autorizado.'),
         // URL pública del aviso de privacidad (vacío = sin enlace en el login)
