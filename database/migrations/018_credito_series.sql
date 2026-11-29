@@ -17,7 +17,8 @@ DELIMITER $$
 CREATE PROCEDURE servidesk_018_columna(IN p VARCHAR(20), IN tabla VARCHAR(64), IN columna VARCHAR(64), IN definicion TEXT)
 BEGIN
     IF (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_NAME = CONCAT(p, tabla) AND COLUMN_NAME = columna) = 0 THEN
+        AND CONVERT(TABLE_NAME USING utf8mb4) = CONVERT(CONCAT(p, tabla) USING utf8mb4)
+        AND CONVERT(COLUMN_NAME USING utf8mb4) = CONVERT(columna USING utf8mb4)) = 0 THEN
         SET @s = CONCAT('ALTER TABLE `', p, tabla, '` ADD COLUMN ', columna, ' ', definicion);
         PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
     END IF;
@@ -42,7 +43,7 @@ BEGIN
         FETCH c INTO eid;
         IF fin THEN LEAVE ciclo; END IF;
         IF (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
-            AND TABLE_NAME = CONCAT('e', eid, '_cobros')) > 0 THEN
+            AND CONVERT(TABLE_NAME USING utf8mb4) = CONVERT(CONCAT('e', eid, '_cobros') USING utf8mb4)) > 0 THEN
             CALL servidesk_018_empresa(CONCAT('e', eid, '_'));
         END IF;
     END LOOP;

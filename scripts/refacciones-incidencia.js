@@ -2,8 +2,8 @@
 // D-23: tres clases de conceptos:
 //  - refacción o consumible: sale del inventario (se puede devolver);
 //  - servicio o mano de obra: no tiene existencias (se puede quitar);
-//  - equipo de reemplazo: sale del inventario y se da de alta, con su serie, en el
-//    padrón del cliente.
+//  - instalación de equipo nuevo: sale del inventario y se da de alta, con su serie,
+//    en el padrón del cliente.
 // O-7: quien tiene Inventario da de alta un artículo sin salir de la orden; quien no,
 // solicita el alta y queda como nota en la orden.
 // Es independiente de detalle.js: solo necesita el ?id= de la URL y #refacciones-incidencia.
@@ -64,7 +64,7 @@
             '  <button type="submit" class="btn-secundario"><i class="fas fa-plus"></i> Aplicar</button>' +
             '</form>' +
             '<div class="inv-reemplazo" hidden>' +
-            '  <label class="inv-check"><input type="checkbox" id="inv-es-reemplazo" checked> Es un <b>equipo de reemplazo</b>: darlo de alta en el padrón del cliente</label>' +
+            '  <label class="inv-check"><input type="checkbox" id="inv-es-reemplazo" checked> Es la <b>instalación de un equipo nuevo</b>: darlo de alta en el padrón del cliente</label>' +
             '  <div class="inv-reemplazo-campos">' +
             '    <label>Número de serie <input type="text" id="inv-serie" maxlength="100" placeholder="Serie del equipo instalado"></label>' +
             '    <label>Garantía (meses) <input type="number" id="inv-garantia" min="0" max="120" step="1" value="0"></label>' +
@@ -131,7 +131,7 @@
                 }
                 var filas = consumos.map(function (c) {
                     var series = reemplazos.filter(function (r) { return String(r.articulo_id) === String(c.articulo_id); });
-                    var tipo = series.length ? 'Equipo de reemplazo' : 'Refacción';
+                    var tipo = series.length ? 'Instalación de equipo nuevo' : 'Refacción';
                     return '<tr>' +
                         '<td><span class="inv-tipo">' + tipo + '</span></td>' +
                         '<td>' + esc(c.sku) + ' · ' + esc(c.nombre) +
@@ -196,9 +196,9 @@
                 mensaje = 'Servicio aplicado en la orden de servicio.';
             } else if (a.categoria === 'Equipo' && chkReemplazo.checked) {
                 var serie = cont.querySelector('#inv-serie').value.trim();
-                if (!serie) { avisar('Escribe el número de serie del equipo de reemplazo.', 'error'); cont.querySelector('#inv-serie').focus(); return; }
+                if (!serie) { avisar('Escribe el número de serie del equipo que se instala.', 'error'); cont.querySelector('#inv-serie').focus(); return; }
                 datos.reemplazo = { numero_serie: serie, garantia: cont.querySelector('#inv-garantia').value };
-                mensaje = 'Equipo de reemplazo registrado: se descontó del inventario y quedó en el padrón del cliente.';
+                mensaje = 'Equipo nuevo registrado: se descontó del inventario y quedó en el padrón del cliente.';
             }
             if (form._series) { datos.series = form._series; form._series = null; }
             boton.disabled = true;

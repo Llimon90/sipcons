@@ -46,7 +46,7 @@ function documentosDeOrden(PDO $pdo, int $id, bool $conConceptos): array {
         $docs[] = $n === 1 ? 'una cotización enviada o aprobada' : "$n cotizaciones enviadas o aprobadas";
     }
     if ($n = $contar('SELECT COUNT(*) FROM padron_equipos WHERE reemplazo_incidencia_id = ?', [$id])) {
-        $docs[] = $n === 1 ? 'un equipo de reemplazo en el padrón' : "$n equipos de reemplazo en el padrón";
+        $docs[] = $n === 1 ? 'un equipo nuevo en el padrón' : "$n equipos nuevos en el padrón";
     }
     if ($conConceptos) {
         $n = $contar("SELECT COUNT(*) FROM (SELECT articulo_id FROM inventario_movimientos WHERE referencia_tipo = 'incidencia' AND referencia_id = ?

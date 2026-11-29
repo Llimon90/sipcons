@@ -327,7 +327,7 @@ try {
         $pdo->beginTransaction();
         $folio = folioIncidencia($pdo, $incId);
         $nueva = invRegistrarMovimiento($pdo, $artId, -$cantidad, 'salida',
-            ($esReemplazo ? 'Equipo de reemplazo instalado en la orden de servicio ' : 'Utilizado en orden de servicio ') . ($folio ?: "#$incId")
+            ($esReemplazo ? 'Equipo nuevo instalado en la orden de servicio ' : 'Utilizado en orden de servicio ') . ($folio ?: "#$incId")
             . ($series ? ' (N/S ' . implode(', ', $series) . ')' : ''), 'incidencia', $incId, $folio);
         if ($series) {  // D-45: las series quedan en el movimiento
             $st = $pdo->prepare("SELECT MAX(id) FROM inventario_movimientos WHERE articulo_id = ? AND referencia_tipo = 'incidencia' AND referencia_id = ?");

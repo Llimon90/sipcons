@@ -272,13 +272,13 @@
             <tbody>
               <tr><td><b>Refacción o consumible</b></td><td>Se descuenta de la existencia del inventario. Si el artículo <b>controla número de serie</b>, se pide el N/S de cada pieza y queda en el movimiento. Si al final no se usó, pulsa <span class="mn-ui">Devolver</span> y regresa al almacén.</td></tr>
               <tr><td><b>Servicio o mano de obra</b></td><td>Se registra con el precio del catálogo. No toca existencias. La <b>mano de obra</b> se cobra por hora con la tarifa de tu empresa y admite fracciones (1.5 h); el <b>servicio</b> es un precio cerrado. Si se aplicó por error, pulsa <span class="mn-ui">Quitar</span>.</td></tr>
-              <tr><td><b>Equipo de reemplazo</b></td><td>Marca la casilla <b>Es un equipo de reemplazo</b> y captura el <b>Número de serie</b> y, si aplica, la <b>Garantía</b>. Sale del inventario y se da de alta en el <a href="#clientes">padrón del cliente</a> con origen «Reemplazo», ligado a esta orden. Se registra de uno en uno, y la serie no puede estar ya en el padrón.</td></tr>
+              <tr><td><b>Instalación de equipo nuevo</b></td><td>Marca la casilla <b>Es la instalación de un equipo nuevo</b> y captura el <b>Número de serie</b> y, si aplica, la <b>Garantía</b>. Sale del inventario y se da de alta en el <a href="#clientes">padrón del cliente</a>, ligado a esta orden. Se registra de uno en uno, y la serie no puede estar ya en el padrón.</td></tr>
             </tbody>
           </table>
           <p>Abajo se muestra el <b>Total a precio de venta</b> de lo aplicado. Se pueden registrar o devolver conceptos aunque la orden ya esté cerrada, para corregir.</p>
           <ul>
             <li><b>¿No está en la lista?</b> Si tienes acceso a Inventario, pulsa <span class="mn-ui">Nuevo artículo</span>: lo das de alta en el catálogo y lo aplicas de inmediato. Si no tienes acceso, pulsa <span class="mn-ui">Solicitar alta</span>: la solicitud queda en las notas de la orden para que la atienda quien administra el inventario.</li>
-            <li>Un equipo de reemplazo no se puede devolver al almacén mientras siga en el padrón del cliente.</li>
+            <li>Un equipo nuevo instalado no se puede devolver al almacén mientras siga en el padrón del cliente.</li>
           </ul>
 
           <h3>Cotizar desde la orden</h3>
@@ -292,8 +292,8 @@
           <h3>Eliminar una orden de servicio</h3>
           <p>En la operación diaria usa <b>Cancelado</b>, que conserva la orden y su motivo. Eliminar es para registros hechos por error. Solo el Administrador ve el botón <span class="mn-ui mn-peligro">Eliminar orden de servicio</span> en el detalle. Pide confirmación y no se puede deshacer:</p>
           <ul>
-            <li>Las refacciones y los equipos de reemplazo de la orden regresan al inventario.</li>
-            <li>Se quitan sus servicios y los equipos de reemplazo que dio de alta en el padrón.</li>
+            <li>Las refacciones y los equipos nuevos instalados en la orden regresan al inventario.</li>
+            <li>Se quitan sus servicios y los equipos nuevos que dio de alta en el padrón.</li>
             <li>Queda registrado en el <a href="#historial">Historial</a>.</li>
           </ul>
         </section>
@@ -347,7 +347,7 @@
           <p>El <b>origen</b> de cada equipo indica cómo llegó al padrón:</p>
           <ul>
             <li><b>Venta propia</b>: entró solo al <a href="#ventas">registrar la venta</a>.</li>
-            <li><b>Reemplazo</b>: se instaló como equipo de reemplazo en una <a href="#incidencias">orden de servicio</a>.</li>
+            <li><b>Reemplazo</b>: se instaló como equipo nuevo en una <a href="#incidencias">orden de servicio</a>.</li>
             <li><b>Externo</b>: de otro proveedor, agregado a mano en el perfil o desde una orden de servicio (<a href="#incidencias">Equipos atendidos</a>).</li>
           </ul>
         </section>
@@ -394,7 +394,7 @@
 
           <h3>De cotización a venta</h3>
           <p>Al aprobarla, el sistema prepara <b>ventas por registrar</b>: una por cada modelo de equipo aceptado (los equipos iguales van juntos en una sola venta con su cantidad). Las ves en la cotización, en la lista de cotizaciones y en <span class="mn-ui">Ventas</span>. Al pulsar <span class="mn-ui">Registrar venta</span> se abre el formulario ya lleno con cliente, sucursal, equipo y cantidad; tú capturas las series, la garantía y la póliza. La venta es la que descuenta el inventario. Si el cliente canceló un equipo, usa <span class="mn-ui">Descartar</span>.</p>
-          <p>Si la cotización viene de una <a href="#incidencias">orden de servicio</a> que está en Pendiente, al aprobarla el sistema te ofrece continuar el servicio: la orden pasa a Asignado, o a Abierto si no tiene técnico. También te ofrece registrar en la orden las refacciones aceptadas, lo que sí descuenta inventario. Las cotizaciones hechas con <b>Cotizar lo aplicado</b> no se vuelven a descontar, ni sus equipos de reemplazo generan ventas por registrar. Si la orden ya tiene aplicadas algunas de las refacciones cotizadas, el sistema te avisa para que no las registres dos veces.</p>
+          <p>Si la cotización viene de una <a href="#incidencias">orden de servicio</a> que está en Pendiente, al aprobarla el sistema te ofrece continuar el servicio: la orden pasa a Asignado, o a Abierto si no tiene técnico. También te ofrece registrar en la orden las refacciones aceptadas, lo que sí descuenta inventario. Las cotizaciones hechas con <b>Cotizar lo aplicado</b> no se vuelven a descontar, ni los equipos nuevos instalados generan ventas por registrar. Si la orden ya tiene aplicadas algunas de las refacciones cotizadas, el sistema te avisa para que no las registres dos veces.</p>
           <h3>De cotización a cuenta por cobrar</h3>
           <p>En una cotización aprobada, pulsa <span class="mn-ui">Crear cuenta por cobrar</span> para llevarla a <a href="#finanzas">Finanzas</a> con el cliente, el concepto y el importe aprobado ya llenos. Si la aprobación fue parcial, el IVA se calcula sobre lo aprobado.</p>
           <h3>PDF</h3>
@@ -451,7 +451,7 @@
               <tr><td><b>Ajuste por conteo físico</b></td><td>Corregir la existencia después de contar.</td></tr>
             </tbody>
           </table>
-          <p>Las piezas y los equipos de reemplazo usados en servicios se descuentan desde el <a href="#incidencias">detalle de la orden</a> (Conceptos aplicados), y los equipos vendidos al vincular el artículo en la venta. El <b>Kárdex</b> de cada artículo muestra todos sus movimientos con fecha, cantidad, existencia resultante, motivo y usuario.</p>
+          <p>Las piezas y los equipos nuevos instalados en servicios se descuentan desde el <a href="#incidencias">detalle de la orden</a> (Conceptos aplicados), y los equipos vendidos al vincular el artículo en la venta. El <b>Kárdex</b> de cada artículo muestra todos sus movimientos con fecha, cantidad, existencia resultante, motivo y usuario.</p>
         </section>
 
         <!-- =========================================================== -->
@@ -671,8 +671,8 @@
             <dt>Activa</dt><dd>Orden que no está cerrada (con o sin factura) ni cancelada. Completado sigue activa.</dd>
             <dt>Atrasada</dt><dd>Orden activa, no completada, con más días desde su reporte que la meta de cumplimiento.</dd>
             <dt>Meta de cumplimiento</dt><dd>Días naturales que tu empresa se da para atender una orden.</dd>
-            <dt>Concepto aplicado</dt><dd>Refacción, servicio o equipo de reemplazo registrado en una orden de servicio.</dd>
-            <dt>Equipo de reemplazo</dt><dd>Equipo que sale del inventario para instalarse en el cliente en lugar de otro; entra a su padrón.</dd>
+            <dt>Concepto aplicado</dt><dd>Refacción, servicio o instalación de equipo nuevo registrado en una orden de servicio.</dd>
+            <dt>Instalación de equipo nuevo</dt><dd>Equipo que sale del inventario para instalarse en el cliente; entra a su padrón con su número de serie.</dd>
             <dt>Padrón de equipos</dt><dd>Lista de equipos instalados en un cliente, con su número de serie.</dd>
             <dt>Póliza</dt><dd>Acuerdo de mantenimiento con el cliente; genera órdenes de servicio programado.</dd>
             <dt>Periodicidad</dt><dd>Cada cuántos meses un equipo necesita mantenimiento.</dd>

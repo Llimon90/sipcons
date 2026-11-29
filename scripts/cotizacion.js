@@ -155,8 +155,9 @@
         if (estado.cot && estado.cot.total_aprobado !== null && estado.cot.total_aprobado !== undefined && Number(estado.cot.aprobacion_parcial) === 1) {
             filas += '<div class="cot-aprobado"><span>Total aprobado</span><span>' + C.dinero(estado.cot.total_aprobado, moneda) + '</span></div>';
         }
-        if (moneda === 'USD' && num($('c-tc').value) > 0) {
-            filas += '<div class="cot-equivalente"><span>Equivale a</span><span>' + C.dinero(t.total * num($('c-tc').value), 'MXN') + ' MXN</span></div>';
+        var tcEmpresa = estado.config ? Number(estado.config.tipo_cambio) || 0 : 0;
+        if (moneda === 'USD' && tcEmpresa > 0) {
+            filas += '<div class="cot-equivalente"><span>Equivale a</span><span>' + C.dinero(t.total * tcEmpresa, 'MXN') + ' MXN</span></div>';
         }
         if (estado.permisos.ve_margen && estado.partidas.length) {
             var bajo = t.margenPct !== null && t.margenPct < (estado.permisos.margen_minimo || 15);
@@ -202,11 +203,9 @@
             fecha: $('c-fecha').value,
             vigencia_hasta: $('c-vigencia').value,
             moneda: $('c-moneda').value,
-            // En cotización USD, el tc es el del documento; en MXN se manda el de la
-            // empresa como tasa de referencia para convertir el COSTO de artículos en USD.
-            tipo_cambio: $('c-moneda').value === 'USD'
-                ? $('c-tc').value
-                : (estado.config ? Number(estado.config.tipo_cambio) || '' : ''),
+            // El tipo de cambio es siempre el de Mi empresa (Personalización). En USD convierte
+            // los precios del catálogo; en MXN convierte el COSTO de artículos capturados en USD.
+            tipo_cambio: estado.config ? Number(estado.config.tipo_cambio) || '' : '',
             precios_incluyen_iva: $('c-incluye-iva').checked ? 1 : 0,
             condiciones: $('c-condiciones').value,
             notas_cliente: $('c-notas-cliente').value,
@@ -238,13 +237,11 @@
         $('c-moneda').value = c ? c.moneda : 'MXN';
         estado.monedaPrevia = $('c-moneda').value;  // para la conversión en vivo
         estado.monedaConvertidaEnVivo = false;
-        $('c-tc').value = c && c.moneda === 'USD' ? num(c.tipo_cambio) : '';
         $('c-incluye-iva').checked = c ? Number(c.precios_incluyen_iva) === 1
             : !!(estado.config && Number(estado.config.precios_incluyen_iva) === 1);  // nueva: default de Mi empresa
         $('c-condiciones').value = c ? (c.condiciones || '') : (cfg.terminos || '');
         $('c-notas-cliente').value = c ? (c.notas_cliente || '') : '';
         $('c-notas-internas').value = c ? (c.notas_internas || '') : '';
-        $('campo-tc').hidden = $('c-moneda').value !== 'USD';
         var cliente = c ? { id: c.cliente_id } : null;
         return cargarContactos(cliente && cliente.id, c ? c.contacto_id : '');
     }
@@ -389,14 +386,13 @@
             if (v !== 'si') { borrarBorrador(); return; }
             var d = b.datos;
             $('c-cliente').value = b.cliente;
-            ['sucursal', 'fecha', 'tipo_cambio', 'condiciones', 'notas_cliente', 'notas_internas'].forEach(function (k) {
-                var id = { sucursal: 'c-sucursal', fecha: 'c-fecha', tipo_cambio: 'c-tc', condiciones: 'c-condiciones', notas_cliente: 'c-notas-cliente', notas_internas: 'c-notas-internas' }[k];
+            ['sucursal', 'fecha', 'condiciones', 'notas_cliente', 'notas_internas'].forEach(function (k) {
+                var id = { sucursal: 'c-sucursal', fecha: 'c-fecha', condiciones: 'c-condiciones', notas_cliente: 'c-notas-cliente', notas_internas: 'c-notas-internas' }[k];
                 $(id).value = d[k] || '';
             });
             $('c-vigencia').value = d.vigencia_hasta;
             $('c-moneda').value = d.moneda;
             $('c-incluye-iva').checked = Number(d.precios_incluyen_iva) === 1;
-            $('campo-tc').hidden = d.moneda !== 'USD';
             estado.partidas = b.partidas || [];
             var cliente = clientePorNombre(b.cliente);
             cargarContactos(cliente && cliente.id, d.contacto_id);
@@ -669,13 +665,10 @@
         buscarCatalogo();
     }
 
-    // Tasa MXN<->USD para convertir el precio/costo de un artículo a la moneda de
-    // la cotización. En cotización USD es el tc de la cotización; en MXN es el tipo
-    // de cambio de la empresa (Mi empresa -> Personalización).
+    // Tasa MXN<->USD para convertir el precio/costo de un artículo a la moneda de la
+    // cotización. Siempre es el tipo de cambio de la empresa (Mi empresa -> Personalización).
     function tasaConversion() {
-        return monedaActual() === 'USD'
-            ? num($('c-tc').value)
-            : (estado.config ? Number(estado.config.tipo_cambio) || 0 : 0);
+        return estado.config ? Number(estado.config.tipo_cambio) || 0 : 0;
     }
     // Igual que cotConvertirPrecio del backend (MXN como moneda intermedia).
     function convertirPrecio(precio, origen, destino, rate) {
@@ -708,9 +701,7 @@
         var monedaArt = a.moneda || 'MXN';
         if (monedaArt !== monedaActual() && !(rate > 0)) {
             AppDialogo.mostrar({ tipo: 'aviso', titulo: 'Falta el tipo de cambio',
-                mensaje: monedaActual() === 'USD'
-                    ? 'Captura el tipo de cambio de la cotización antes de agregar partidas en dólares.'
-                    : 'Este artículo está en dólares. Configura el tipo de cambio de tu empresa en Mi empresa → Personalización para cargarlo en una cotización en pesos.' });
+                mensaje: 'Configura el tipo de cambio de tu empresa en Mi empresa → Personalización para convertir entre pesos y dólares.' });
             return;
         }
         var existente = estado.partidas.find(function (p) { return !p.id && String(p.articulo_id) === String(a.id); });
@@ -769,19 +760,14 @@
         });
         $('c-moneda').addEventListener('change', function () {
             var nueva = this.value, previa = estado.monedaPrevia || 'MXN';
-            var esUSD = nueva === 'USD';
-            // Prefill con el tipo de cambio de la empresa (Mi empresa) si está configurado y el campo está vacío
-            if (esUSD && !num($('c-tc').value) && estado.config && Number(estado.config.tipo_cambio) > 0) {
-                $('c-tc').value = estado.config.tipo_cambio;
-            }
             // Conversión EN VIVO de las partidas (precio y costo) al cambiar la moneda
             if (previa !== nueva && estado.partidas.length) {
-                var tc = num($('c-tc').value) || (estado.config ? Number(estado.config.tipo_cambio) : 0);
+                var tc = estado.config ? Number(estado.config.tipo_cambio) : 0;
                 var tcAntes = previa === 'MXN' ? 1 : tc;
                 var tcNuevo = nueva === 'MXN' ? 1 : tc;
                 if (!(tcAntes > 0) || !(tcNuevo > 0)) {
                     AppDialogo.mostrar({ tipo: 'aviso', titulo: 'Falta el tipo de cambio',
-                        mensaje: 'Configura el tipo de cambio en Mi empresa (o captúralo) para convertir las partidas a ' + nueva + '.' });
+                        mensaje: 'Configura el tipo de cambio en Mi empresa → Personalización para convertir las partidas a ' + nueva + '.' });
                     this.value = previa;  // se revierte el selector
                     return;
                 }
@@ -794,11 +780,9 @@
                 marcarCambio();
             }
             estado.monedaPrevia = nueva;
-            $('campo-tc').hidden = !esUSD;
             pintarPartidas(); aplicarEditable();
         });
         $('c-incluye-iva').addEventListener('change', pintarTotales);
-        $('c-tc').addEventListener('input', pintarTotales);
 
         $('tabla-partidas').addEventListener('click', function (e) {
             var mover = e.target.closest('[data-mover]');

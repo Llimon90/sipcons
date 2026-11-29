@@ -202,6 +202,9 @@ en la interfaz, así que se quita.
   - **"Cotizar lo aplicado":** los precios aplicados están congelados y son **netos** (sin IVA); aquí el IVA va **por encima** y nunca se descuenta del precio congelado (excepción al default anterior). El tipo de cambio de Mi empresa convierte a pesos lo aplicado en USD; la cotización es de una sola moneda.
   - **N/S opcional (#3a):** para una refacción/consumible con control de serie, el número de serie es **opcional** (de 0 a `cantidad`, sin repetir, no más que piezas). Si se captura, queda en el movimiento.
   - **N/S del equipo (#2):** la serie del equipo atendido se captura en **"Equipos atendidos"** (D-41), no en el encabezado de la OS. Al editar una orden sin ese campo, el `numero_serie` histórico **no se borra**.
+- D-62 **Ajustes de UI de cotizaciones e inventario** (decisiones del dueño, 2026-11-28):
+  - **Cotización sin campo de tipo de cambio:** se quitó el campo manual "Tipo de cambio" del editor de cotizaciones. Las cotizaciones en USD usan **siempre el tipo de cambio de Mi empresa → Personalización** (si no está configurado, el sistema pide configurarlo antes de agregar partidas en otra moneda). Sigue disponible la moneda Dólares.
+  - **Renombre "equipo de reemplazo" → "instalación de equipo nuevo"** en toda la interfaz que ve el usuario (detalle de la OS, kárdex, asistente, manual y mensajes de error). La regla de negocio (D-23) no cambia; el valor almacenado del origen en el padrón sigue siendo `Reemplazo` y la clave de API sigue siendo `reemplazo` (compatibilidad).
 
 ### 0.4 Notificaciones y adopción
 

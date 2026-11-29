@@ -31,3 +31,22 @@ Suite completa: **419/419** en verde al cierre.
   cotizaciones y en la valuación de inventario.
 - Que ningún otro camino que construya cotizaciones desde precios congelados herede
   `precios_incluyen_iva=1` por error.
+
+## 2026-11-29 — Migración 018, campo de tipo de cambio y renombre de concepto (D-62)
+
+Suite completa: **419/419** en verde al cierre.
+
+- **Migración 018 (`018_credito_series.sql`)** — mismo choque de collation `#1267` que 017/024:
+  `servidesk_018_columna` comparaba `TABLE_NAME = CONCAT(p, tabla)` y `COLUMN_NAME = columna`
+  (parámetros VARCHAR con la collation por defecto de la BD) contra `information_schema`
+  (`utf8_general_ci`). En Hostinger (`utf8_unicode_ci`) `CALL servidesk_018()` reventaba, así que
+  la columna `inventario_articulos.controla_serie` **nunca se creó**: por eso el frontend no pedía
+  el N/S de una refacción con control de serie (los equipos de reemplazo sí, porque su serie es
+  independiente de esa columna). Corregido con `CONVERT(... USING utf8mb4)` en ambos lados.
+  Reproducido y verificado en una BD con el default de Hostinger (`utf8_unicode_ci`).
+- **Cotización sin campo de tipo de cambio (D-62):** se retiró el campo manual del editor;
+  USD usa siempre el tipo de cambio de Mi empresa. Revisar que la conversión en vivo y el guardado
+  tomen bien `estado.config.tipo_cambio` (frontend `scripts/cotizacion.js`), y el aviso cuando
+  `tipo_cambio=0`.
+- **Renombre "equipo de reemplazo" → "instalación de equipo nuevo" (D-62):** solo textos de UI.
+  El valor almacenado del origen (`Reemplazo`) y la clave de API (`reemplazo`) no cambian.

@@ -422,7 +422,7 @@ function invTablasDisponibles(PDO $pdo): bool {
 // En una orden de servicio se aplican tres clases de conceptos:
 //  - refacción o consumible: salida de inventario (invRegistrarMovimiento);
 //  - servicio o mano de obra: sin existencias, en incidencia_servicios;
-//  - equipo de reemplazo: salida de inventario y alta en el padrón del cliente.
+//  - instalación de equipo nuevo: salida de inventario y alta en el padrón del cliente.
 
 function invServiciosDisponibles(PDO $pdo): bool {
     static $hay = null;
@@ -438,7 +438,7 @@ function invServiciosDisponibles(PDO $pdo): bool {
 
 function invExigirServicios(PDO $pdo): void {
     if (!invServiciosDisponibles($pdo)) {
-        throw new InventarioException('Falta aplicar la actualización 015 de la base de datos para registrar servicios y equipos de reemplazo. Avisa al administrador del sistema.');
+        throw new InventarioException('Falta aplicar la actualización 015 de la base de datos para registrar servicios e instalaciones de equipo nuevo. Avisa al administrador del sistema.');
     }
 }
 
@@ -469,16 +469,16 @@ function invServiciosDeIncidencia(PDO $pdo, int $incidenciaId): array {
 }
 
 /**
- * Equipo de reemplazo: da de alta en el padrón del cliente el equipo que se instaló
- * desde la orden. Exige serie (que no esté ya en el padrón) y una sola pieza. Llamar
+ * Instalación de equipo nuevo: da de alta en el padrón del cliente el equipo que se
+ * instaló desde la orden. Exige serie (que no esté ya en el padrón) y una sola pieza. Llamar
  * dentro de la transacción del consumo, con la orden bloqueada.
  */
 function invRegistrarReemplazo(PDO $pdo, int $incidenciaId, int $articuloId, float $cantidad, array $datos): int {
     invExigirServicios($pdo);
-    if (abs($cantidad - 1) > 0.0001) throw new InventarioException('Un equipo de reemplazo se registra de uno en uno (cada uno con su serie).');
+    if (abs($cantidad - 1) > 0.0001) throw new InventarioException('Un equipo nuevo se registra de uno en uno (cada uno con su serie).');
     $serie = trim((string)($datos['numero_serie'] ?? ''));
     if ($serie === '' || in_array(strtoupper($serie), ['S/N', 'N/A'], true)) {
-        throw new InventarioException('Escribe el número de serie del equipo de reemplazo: con él queda en el padrón del cliente.');
+        throw new InventarioException('Escribe el número de serie del equipo que se instala: con él queda en el padrón del cliente.');
     }
     $st = $pdo->prepare('SELECT cliente, sucursal FROM padron_equipos WHERE numero_serie = ? LIMIT 1');
     $st->execute([$serie]);
@@ -492,7 +492,7 @@ function invRegistrarReemplazo(PDO $pdo, int $incidenciaId, int $articuloId, flo
     $st->execute([$articuloId]);
     $art = $st->fetch(PDO::FETCH_ASSOC);
     if (!$inc || !$art) throw new InventarioException('La orden de servicio o el artículo no existen.');
-    if ($art['categoria'] !== 'Equipo') throw new InventarioException('Solo un artículo de la categoría Equipo se registra como equipo de reemplazo.');
+    if ($art['categoria'] !== 'Equipo') throw new InventarioException('Solo un artículo de la categoría Equipo se registra como instalación de equipo nuevo.');
     $garantia = max(0, (int)($datos['garantia'] ?? 0));
     $pdo->prepare("INSERT INTO padron_equipos (cliente, sucursal, equipo, marca, modelo, numero_serie, garantia, origen, fecha_registro, reemplazo_incidencia_id, reemplazo_articulo_id)
                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Reemplazo', CURDATE(), ?, ?)")
@@ -503,7 +503,7 @@ function invRegistrarReemplazo(PDO $pdo, int $incidenciaId, int $articuloId, flo
     return $nuevoEquipo;
 }
 
-/** Equipos de reemplazo instalados desde la orden (en el padrón). */
+/** Equipos nuevos instalados desde la orden (en el padrón). */
 function invReemplazosDeIncidencia(PDO $pdo, int $incidenciaId, ?int $articuloId = null): array {
     if (!invServiciosDisponibles($pdo)) return [];
     $sql = 'SELECT id, reemplazo_articulo_id AS articulo_id, equipo, marca, modelo, numero_serie FROM padron_equipos WHERE reemplazo_incidencia_id = ?';
@@ -514,7 +514,7 @@ function invReemplazosDeIncidencia(PDO $pdo, int $incidenciaId, ?int $articuloId
     return $st->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/** Al eliminar la orden: sus servicios y los equipos de reemplazo que dio de alta en el padrón. */
+/** Al eliminar la orden: sus servicios y los equipos nuevos que dio de alta en el padrón. */
 function invQuitarConceptosIncidencia(PDO $pdo, int $incidenciaId): void {
     if (!invServiciosDisponibles($pdo)) return;
     $pdo->prepare('DELETE FROM incidencia_servicios WHERE incidencia_id = ?')->execute([$incidenciaId]);
