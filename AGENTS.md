@@ -10,6 +10,14 @@ Sistema marca blanca para empresas de servicio técnico: órdenes de servicio, c
 - Fuente de verdad del negocio: `docs/REGLAS_NEGOCIO.md`. La sección 0 (decisiones del dueño) manda sobre el código.
 - Tareas complejas (Claude): lee `docs/MEMORY.md` y actualízalo al cerrar un hito (subagente `context-keeper`).
 
+## Reparto de modelos (para cuidar la cuota)
+Repartir el trabajo entre modelos según lo que pide cada tarea. La sesión principal corre en **Sonnet** (se sube a Opus con `/model` solo para un problema difícil).
+- **Planear / arquitectura → Opus:** modo plan o subagente `planificador` (solo lee; entrega plan + pruebas a escribir primero).
+- **Codificar → Sonnet:** la sesión principal, o el subagente `codificador` para delegar código en paralelo (TDD: la prueba primero).
+- **Pruebas → Sonnet:** `qa-scenarios`. **UX/diseño → Sonnet:** `ux-reviewer`.
+- **Auditar (lógica, seguridad, producto) → Opus:** `logic-auditor`, `security-auditor`, `product-reviewer` (revisión previa; no sustituyen a `/auditar`).
+- **Memoria → Haiku:** `context-keeper`.
+
 ## Stack
 - PHP 8.2 + MySQL, sin Composer, hosting compartido de Hostinger. El repo completo se despliega en `public_html`; lo no público se bloquea en `.htaccess`.
 - Frontend: HTML + JS sin framework (`scripts/*.js`, `css/`).
