@@ -256,43 +256,58 @@ function finCotizacionesDeCobro(PDO $pdo, int $incidenciaId): array {
  */
 function finConceptosDeOrden(PDO $pdo, int $incidenciaId): array {
     require_once __DIR__ . '/inventario_helpers.php';
+    require_once __DIR__ . '/cotizaciones_helpers.php';
     $detalle = [];
+    $usdSinConvertir = 0;
     $hayTasaIva = invTieneTasaIva($pdo);
+    $hayMoneda = invTieneMoneda($pdo);
+    // P0-1: los conceptos aplicados pueden venir de un artículo en USD (inventario_articulos.moneda,
+    // migración 024). Antes se sumaban tal cual, como si 1 USD = 1 MXN. Se convierte al tipo de
+    // cambio de Mi empresa; si no está configurado (0 = sin configurar, misma convención que la
+    // valuación de inventario), el concepto se EXCLUYE del subtotal en vez de tratarse 1:1.
+    $tc = cotTipoCambioEmpresa();
+    $agregar = function (string $descripcion, float $cantidad, string $moneda, float $importeOrigen, ?float $tasaIva) use (&$detalle, &$usdSinConvertir, $tc) {
+        if ($moneda === 'USD') {
+            if (!($tc > 0)) { $usdSinConvertir++; return; }
+            $importeOrigen = finR($importeOrigen * $tc);
+        }
+        $detalle[] = ['descripcion' => $descripcion, 'cantidad' => $cantidad, 'importe' => finR($importeOrigen), 'tasa_iva' => $tasaIva];
+    };
     try {
         // D-51: cada movimiento se valúa al precio con que se aplicó (migración 020)
         $precio = invTienePrecioCongelado($pdo) ? 'COALESCE(m.precio_unitario, a.precio_venta)' : 'a.precio_venta';
-        $groupBy = $hayTasaIva ? 'GROUP BY m.articulo_id, a.nombre, a.tasa_iva' : 'GROUP BY m.articulo_id, a.nombre';
+        $monedaCol = $hayMoneda ? ", COALESCE(a.moneda, 'MXN') AS moneda" : '';
+        $monedaGrp = $hayMoneda ? ', a.moneda' : '';
+        $groupBy = 'GROUP BY m.articulo_id, a.nombre' . ($hayTasaIva ? ', a.tasa_iva' : '') . $monedaGrp;
         $tasaCol = $hayTasaIva ? ', COALESCE(a.tasa_iva, 0.16) AS tasa_iva' : '';
-        $st = $pdo->prepare("SELECT a.nombre, SUM(-m.cantidad) AS cantidad, SUM(-m.cantidad * $precio) AS importe$tasaCol
+        $st = $pdo->prepare("SELECT a.nombre, SUM(-m.cantidad) AS cantidad, SUM(-m.cantidad * $precio) AS importe$tasaCol$monedaCol
                              FROM inventario_movimientos m
                              JOIN inventario_articulos a ON a.id = m.articulo_id
                              WHERE m.referencia_tipo = 'incidencia' AND m.referencia_id = ?
                              $groupBy HAVING cantidad > 0 ORDER BY MIN(m.id)");
         $st->execute([$incidenciaId]);
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $f) {
-            $detalle[] = ['descripcion' => $f['nombre'], 'cantidad' => (float)$f['cantidad'],
-                          'importe' => finR((float)$f['importe']),
-                          'tasa_iva' => isset($f['tasa_iva']) ? (float)$f['tasa_iva'] : null];
+            $agregar($f['nombre'], (float)$f['cantidad'], $f['moneda'] ?? 'MXN', (float)$f['importe'], isset($f['tasa_iva']) ? (float)$f['tasa_iva'] : null);
         }
     } catch (PDOException $e) { /* sin inventario */ }
     try {
-        $groupBy = $hayTasaIva ? 'GROUP BY s.articulo_id, s.descripcion, ia.tasa_iva' : 'GROUP BY s.articulo_id, s.descripcion';
-        $join    = $hayTasaIva ? ' LEFT JOIN inventario_articulos ia ON ia.id = s.articulo_id' : '';
+        $monedaCol = $hayMoneda ? ", COALESCE(ia.moneda, 'MXN') AS moneda" : '';
+        $monedaGrp = $hayMoneda ? ', ia.moneda' : '';
+        $groupBy = 'GROUP BY s.articulo_id, s.descripcion' . ($hayTasaIva ? ', ia.tasa_iva' : '') . $monedaGrp;
+        $join    = ($hayTasaIva || $hayMoneda) ? ' LEFT JOIN inventario_articulos ia ON ia.id = s.articulo_id' : '';
         $tasaCol = $hayTasaIva ? ', COALESCE(ia.tasa_iva, 0.16) AS tasa_iva' : '';
-        $st = $pdo->prepare("SELECT s.descripcion, SUM(s.cantidad) AS cantidad, SUM(s.cantidad * s.precio_unitario) AS importe$tasaCol
+        $st = $pdo->prepare("SELECT s.descripcion, SUM(s.cantidad) AS cantidad, SUM(s.cantidad * s.precio_unitario) AS importe$tasaCol$monedaCol
                              FROM incidencia_servicios s$join
                              WHERE s.incidencia_id = ? $groupBy ORDER BY MIN(s.id)");
         $st->execute([$incidenciaId]);
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $f) {
-            $detalle[] = ['descripcion' => $f['descripcion'], 'cantidad' => (float)$f['cantidad'],
-                          'importe' => finR($f['importe']),
-                          'tasa_iva' => isset($f['tasa_iva']) ? (float)$f['tasa_iva'] : null];
+            $agregar($f['descripcion'], (float)$f['cantidad'], $f['moneda'] ?? 'MXN', (float)$f['importe'], isset($f['tasa_iva']) ? (float)$f['tasa_iva'] : null);
         }
     } catch (PDOException $e) { /* sin la migración 015 */ }
     $subtotal  = finR(array_sum(array_column($detalle, 'importe')));
     $ivaDefecto = finIvaDefecto();
     $iva = finR(array_sum(array_map(fn($d) => $d['importe'] * ($d['tasa_iva'] ?? $ivaDefecto), $detalle)));
-    return ['subtotal' => $subtotal, 'iva' => $iva, 'detalle' => $detalle];
+    return ['subtotal' => $subtotal, 'iva' => $iva, 'detalle' => $detalle, 'usd_sin_convertir' => $usdSinConvertir];
 }
 
 /** IVA por defecto de la empresa (el de sus cotizaciones). */
@@ -352,6 +367,9 @@ function finOrigen(PDO $pdo, string $tipo, int $id, bool $bloquear = false): arr
             'concepto' => 'Orden de servicio ' . $i['folio'],
             'subtotal' => $hay ? $conceptos['subtotal'] : null, 'iva' => $hay ? $conceptos['iva'] : null,
             'detalle' => $conceptos['detalle'], 'limite' => null,
+            // P0-1: conceptos en USD que no entraron al subtotal porque no hay tipo de cambio
+            // configurado en Mi empresa (0 = sin configurar); la interfaz debe avisarlo.
+            'usd_sin_convertir' => $conceptos['usd_sin_convertir'],
             'registrado' => finRegistradoDeOrigen($pdo, 'incidencia', (int)$i['id']),
         ];
     }

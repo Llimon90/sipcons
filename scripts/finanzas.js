@@ -286,7 +286,9 @@
                     (o.tipo === 'incidencia' && o.subtotal != null ? 'Importe de los conceptos aplicados en la orden. ' : '') +
                     '<i class="fas fa-link"></i> ' + enlaceOrigen(o.tipo, o.id, o.folio) +
                     (o.limite !== null ? ' · aprobado ' + dinero(o.limite) + (o.registrado > 0 ? ' · ya registrado ' + dinero(o.registrado) : '') : '') +
-                    (!cli ? ' · <span class="fin-rojo">el cliente «' + esc(o.cliente_nombre) + '» no está en tu catálogo: elígelo o créalo con «Nuevo cliente»</span>' : '');
+                    (!cli ? ' · <span class="fin-rojo">el cliente «' + esc(o.cliente_nombre) + '» no está en tu catálogo: elígelo o créalo con «Nuevo cliente»</span>' : '') +
+                    // P0-1: conceptos en USD que el servidor excluyó del importe (sin tipo de cambio configurado)
+                    (o.usd_sin_convertir > 0 ? ' · <span class="fin-rojo">' + o.usd_sin_convertir + ' concepto(s) en dólares no se sumaron: configura el tipo de cambio en Mi empresa → Personalización</span>' : '');
                 $('cu-origen').hidden = false;
                 recalcularVence();
                 totalCuenta();
