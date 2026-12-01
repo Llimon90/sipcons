@@ -83,7 +83,7 @@ $EXCLUSIONES = [
     'empresa_notas'     => 'Notas internas de la plataforma sobre la empresa.',
     'empresas'          => 'La empresa 1 la crea/ajusta la propia migración.',
     'analytics_eventos' => 'Telemetría de uso: arranca de cero por decisión del dueño (2026-11-26); no se migra.',
-    'permisos_rol'      => 'Decisión del dueño (2026-11-26): se quedan los 44 permisos por rol default de Servidesk; no se portan los del origen.',
+    'permisos_rol'      => 'Se fusiona con los defaults de Servidesk (decisión del dueño 2026-12-01): no se compara 1 a 1. Ver REVISAR abajo.',
 
     // Funciones ITIL de la noche 2026-11-26 que NO forman parte de Servidesk real.
     // Aparecen en el dump "errático" de pruebas; en producción no existen.
@@ -108,9 +108,14 @@ $EXCLUSIONES = [
     'solicitudes_servicio' => 'Solicitudes de servicio ITIL no portadas.',
 ];
 
-/* Tablas que requieren revisión humana aunque no "fallen" por conteo.
- * (Las decisiones del 2026-11-26 ya quedaron resueltas en EXCLUSIONES.) */
-$REVISAR = [];
+/* Tablas que requieren revisión humana aunque no "fallen" por conteo. */
+$REVISAR = [
+    // Decisión del dueño 2026-12-01 (reemplaza la del 2026-11-26): el origen pisa
+    // el default de Servidesk donde coincide rol+módulo. El conteo final no es
+    // comparable 1 a 1 contra el origen (el destino siempre trae además los
+    // defaults de módulos que SIPCONS nunca tuvo, p. ej. cotizaciones/finanzas).
+    'permisos_rol' => 'Se fusiona con los defaults de Servidesk (el origen pisa donde coincide rol+módulo). Revisar Usuarios → Privilegios por rol contra lo que tenía cada rol en SIPCONS.',
+];
 
 try {
     $pdo = new PDO("mysql:host=$HOST;charset=utf8mb4", $USER, $PASS, [

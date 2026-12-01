@@ -54,6 +54,7 @@ mb_internal_encoding('UTF-8');
 // backend/archivo.php daría 404 a TODO adjunto migrado. Ver rutas_empresa.php.
 require_once __DIR__ . '/rutas_empresa.php';
 require_once __DIR__ . '/folios_empresa.php';
+require_once __DIR__ . '/permisos_empresa.php';
 
 $opts = getopt('', ['origen:', 'destino:', 'host:', 'user:', 'pass:', 'empresa:', 'prefijo-folio:', 'force', 'migrar-auditoria', 'migrar-analytics', 'resolver-folios-duplicados']);
 $ORIGEN   = $opts['origen']  ?? null;
@@ -326,15 +327,13 @@ try {
         'password' => 'u.password', 'rol' => $mapRol, 'tema' => "COALESCE(NULLIF(u.tema,''),'claro')",
         'puede_cerrar' => '1', 'puede_autorizar_descuentos' => '0', 'debe_cambiar_password' => '0',
         'fecha_creacion' => 'NOW()']);
-    // permisos_rol: el destino ya trae los defaults de Servidesk; INSERT IGNORE no los pisa.
-    // Migramos los del origen solo donde no haya ya una regla (para no perder un permiso explícito que falte).
+    // permisos_rol (decisión del dueño 2026-12-01, reemplaza la del 2026-11-26):
+    // el origen PISA el default de Servidesk donde coincide rol+módulo; un módulo
+    // que el origen nunca tuvo (p. ej. "cotizaciones") conserva el default.
     if (existeTabla($pdo, $ORIGEN, 'permisos_rol')) {
-        $n = $pdo->exec("INSERT IGNORE INTO {$d('permisos_rol')} (rol, modulo, permitido)
-            SELECT $mapRol AS rol, modulo, MAX(permitido) AS permitido
-            FROM {$o('permisos_rol')}
-            WHERE modulo IN ('incidencias','reportes','clientes','ventas','inventario','usuarios','soporte','informes','historial','cotizaciones','finanzas')
-            GROUP BY $mapRol, modulo");
-        echo "   permisos_rol (añadidos sin pisar defaults): $n filas\n";
+        $n = $pdo->exec(sqlUpsertPermisosRol($d('permisos_rol'), $o('permisos_rol'), $mapRol,
+            ['incidencias', 'reportes', 'clientes', 'ventas', 'inventario', 'usuarios', 'soporte', 'informes', 'historial', 'cotizaciones', 'finanzas']));
+        echo "   permisos_rol (del origen, pisando el default donde coincide): $n filas\n";
     }
 
     if ($MIG_AUD && existeTabla($pdo, $ORIGEN, 'auditoria')) {

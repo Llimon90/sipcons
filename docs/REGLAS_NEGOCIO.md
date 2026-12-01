@@ -205,6 +205,10 @@ en la interfaz, así que se quita.
 - D-62 **Ajustes de UI de cotizaciones e inventario** (decisiones del dueño, 2026-11-28):
   - **Cotización sin campo de tipo de cambio:** se quitó el campo manual "Tipo de cambio" del editor de cotizaciones. Las cotizaciones en USD usan **siempre el tipo de cambio de Mi empresa → Personalización** (si no está configurado, el sistema pide configurarlo antes de agregar partidas en otra moneda). Sigue disponible la moneda Dólares.
   - **Renombre "equipo de reemplazo" → "instalación de equipo nuevo"** en toda la interfaz que ve el usuario (detalle de la OS, kárdex, asistente, manual y mensajes de error). La regla de negocio (D-23) no cambia; el valor almacenado del origen en el padrón sigue siendo `Reemplazo` y la clave de API sigue siendo `reemplazo` (compatibilidad).
+- D-63 **Migración de datos SIPCONS → Servidesk: `auditoria` y `permisos_rol` sí se preservan** (decisión del dueño, 2026-12-01; `database/tools/migrar_sipcons_a_servidesk.php`, `database/tools/verificar_migracion.php`, `tests/migracion_folios_test.php`, `tests/migracion_permisos_test.php`). **Reemplaza la decisión del 2026-11-26** que excluía ambas.
+  - **`auditoria`:** se migra con la bandera `--migrar-auditoria` (ya existía en el script; solo faltaba usarla en el corte real).
+  - **`permisos_rol`:** los permisos del origen (SIPCONS) **pisan** el default de Servidesk donde coincide rol+módulo (antes usaba `INSERT IGNORE`, que nunca pisaba nada y migraba 0 filas). Un módulo que SIPCONS nunca tuvo (p. ej. "cotizaciones", "finanzas") conserva el default de Servidesk, porque el origen no tiene opinión sobre él. Tras migrar, revisar Usuarios → Privilegios por rol contra lo que tenía cada rol en SIPCONS.
+  - De paso, se corrigió que el contador de folios (`e1_folios`) usaba `REGEXP_REPLACE`, función que no existe en MySQL 5.7 (Hostinger); ahora se calcula en PHP (`database/tools/folios_empresa.php`).
 
 ### 0.4 Notificaciones y adopción
 
