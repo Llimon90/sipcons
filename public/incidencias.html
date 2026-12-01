@@ -100,14 +100,6 @@
 
         <div class="form-row">
           <div>
-            <label for="numero_serie">Número de serie del equipo (opcional)</label>
-            <input type="text" id="numero_serie" name="numero_serie" list="lista-series" autocomplete="off" maxlength="100" placeholder="Selecciona del padrón o escribe la serie">
-            <datalist id="lista-series"></datalist>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
             <label for="falla">Motivo del servicio</label>
             <input type="text" id="falla" name="falla" maxlength="500" required placeholder="Ej. mantenimiento preventivo, instalación, no enfría">
           </div>
@@ -254,7 +246,6 @@
         document.getElementById('contacto').value = c.contacto;
       }
     });
-    AppSerie.vincular(document.getElementById("cliente"), document.getElementById("lista-series"));
     AppSucursales.vincular(document.getElementById("cliente"), document.getElementById("sucursal"));  // D-44
 
     // Técnicos desde la BD (usuarios con rol técnico/supervisor/administrador)
