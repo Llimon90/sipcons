@@ -4,6 +4,32 @@ Mientras no haya cuota de Argon, los cambios de lógica de negocio se despliegan
 suite en verde y se anotan aquí para la auditoría de repaso cuando Argon vuelva.
 No se audita con modelos menores (la independencia es el objetivo). Ver `CLAUDE.md` regla 4.
 
+## 2026-12-01 — Revoca D-9 (D-64) + 3 bloqueantes P0 de la auditoría (D-65)
+
+Trabajo hecho de forma desatendida a petición del dueño, mientras probaba en vivo el
+ensayo de migración a producción. Suite completa: **431/431** en verde al cierre.
+
+- **D-64 (revoca D-9):** el Técnico ve y edita TODAS las órdenes de la empresa, como un
+  Administrador operativo. Decisión global, no configurable por empresa. 6 archivos de test
+  reescritos invirtiendo cada aserción, verificando primero en el código que cada una
+  realmente dependía de D-9 (un caso, S-9 en `seguridad2_test.php`, NO dependía y se dejó igual).
+  **Punto a mirar con lupa:** confirmar que ningún flujo nuevo de Servidesk (fuera de los 15
+  archivos backend revisados) tenga su propia copia de la lógica de D-9 sin pasar por
+  `soloOrdenesPropias()`/`ordenVisiblePorId()`/`filtroOrdenesSesion()`/`filtrarOrdenesVisibles()`.
+- **D-65 (3 P0 de la auditoría del 2026-11-30):**
+  - P0-1: `finConceptosDeOrden` convierte USD→MXN con el tipo de cambio de Mi empresa; si no
+    está configurado, excluye el concepto (no lo trata 1:1) y avisa (`usd_sin_convertir`).
+  - P0-3: `cotDescuentosExcedidos` ahora también cuenta el descuento implícito de bajar
+    `precio_unitario` sin declarar `descuento_pct`; `costo_unitario` de una partida existente
+    solo se acepta de quien ve margen (`cotVeMargen()`).
+  - P0-4: el tipo de cambio de una cotización ya no lo acepta el servidor del cliente; usa
+    siempre el de Mi empresa (`$cfg['tipo_cambio']`).
+  **Puntos a mirar con lupa:** P0-2 (restricción de cierre de "Ariana") y P0-5 (migración no
+  deja la empresa en `demo`) de esa misma auditoría ya se resolvieron en el ensayo de
+  migración (D-63 y el propio script). El resto de los hallazgos P1/P2/P3 del triage
+  (`auditorias` — Artifact del 2026-11-30, no versionado en el repo) sigue pendiente de
+  revisar con el dueño.
+
 ## 2026-11-28 — IVA, moneda y N/S en cotizaciones y órdenes (D-61)
 
 Suite completa: **419/419** en verde al cierre.

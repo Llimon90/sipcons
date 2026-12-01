@@ -299,6 +299,40 @@ prueba('Margen: lo ven Administrador y Administrativo; Supervisor no', function 
     como($empA, 1, 'Supervisor'); verdadero(!cotVeMargen(), 'Supervisor no debería ver margen');
 });
 
+prueba('P0-3: bajar el precio sin declarar descuento_pct también cuenta como descuento (no se esquiva)', function () use ($empA, $adminA, $cA) {
+    global $pdo;
+    // Capacitor cuesta $450 en catálogo. Bajarlo a $360 (-20%) sin tocar descuento_pct
+    // debe rechazarse igual que si hubiera puesto descuento_pct=20 (el límite es 10%).
+    $partida = [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 360]];
+    $sup = usuarioTemporal($empA, 'Supervisor');
+    como($empA, $sup, 'Supervisor');
+    $e = lanza(fn() => cotGuardar($pdo, 0, encabezado($cA), $partida), CotizacionException::class, 'descuento');
+    igual(403, $e->http);
+    $pdo->prepare('UPDATE usuarios SET puede_autorizar_descuentos = 1 WHERE id = ?')->execute([$sup]);
+    $c = cotGuardar($pdo, 0, encabezado($cA), $partida);
+    igual(360.0, (float)$c['partidas'][0]['precio_unitario'], 'con autorización sí se permite el precio bajo');
+    como($empA, $adminA, 'Administrador');
+});
+
+prueba('P0-3: un costo que no viene de quien ve margen no se acepta', function () use ($empA, $adminA, $cA) {
+    global $pdo;
+    como($empA, $adminA, 'Administrador');
+    $pdo->exec("INSERT INTO incidencias (numero_incidente, cliente, contacto, sucursal, fecha, tecnico, falla, categoria, estatus)
+                VALUES ('SD-P03', 'Hotel de Prueba', 'Ana Pérez', 'Matriz', CURDATE(), 'Técnico P0-3', 'No enfría', 'Otros', 'Pendiente')");
+    $inc = (int)$pdo->lastInsertId();
+    $tec = usuarioTemporal($empA, 'Técnico', ['nombre' => 'Técnico P0-3']);
+    como($empA, $tec, 'Técnico', 'Técnico P0-3');
+    verdadero(!cotVeMargen(), 'el Técnico no debe ver margen');
+    $base = cotDatosDesdeIncidencia($pdo, $inc);
+    $c = cotGuardar($pdo, 0, $base['datos'], [], '', false, ['incidencia_id' => $inc]);
+    $c = cotGuardar($pdo, (int)$c['id'], $base['datos'], [['articulo_id' => $cA['cap'], 'cantidad' => 1]]);
+    // El Técnico intenta falsear el costo a $1 en esa misma partida ya existente.
+    cotGuardar($pdo, (int)$c['id'], $base['datos'], [['id' => $c['partidas'][0]['id'], 'cantidad' => 1, 'costo_unitario' => 1]]);
+    como($empA, $adminA, 'Administrador');
+    $partidas = cotPartidas($pdo, (int)$c['id']);
+    verdadero((float)$partidas[0]['costo_unitario'] > 1.0, 'el costo falseado por quien no ve margen se aplicó: quedó en ' . $partidas[0]['costo_unitario']);
+});
+
 // ---------------------------------------------------------------- inventario y conversión
 
 grupo('Inventario y conversión a ventas');
@@ -381,27 +415,47 @@ prueba('Historial: se registran creación, estatus, versión y conversión', fun
 
 grupo('Moneda de artículos en cotizaciones');
 
+/** Configura el tipo de cambio de Mi empresa para la prueba y lo restaura al terminar (P0-4: el
+ *  backend ya no acepta tipo_cambio del cliente, solo el de la empresa). */
+function conTipoCambioEmpresa(PDO $pdo, int $emp, int $admin, float $tc, callable $fn): void {
+    como($emp, $admin, 'Administrador');
+    $marca = json_decode($pdo->query("SELECT marca FROM empresas WHERE id = $emp")->fetchColumn(), true);
+    $marcaOriginal = $marca;
+    $marca['cotizaciones'] = ($marca['cotizaciones'] ?? []) + ['tipo_cambio' => $tc];
+    $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marca), $emp]);
+    como($emp, $admin, 'Administrador');
+    try {
+        $fn();
+    } finally {
+        $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marcaOriginal), $emp]);
+        como($emp, $admin, 'Administrador');
+    }
+}
+
 prueba('INV-MON-1: artículo en USD cotizado en USD queda a precio USD sin convertir', function () use ($empA, $adminA, $cA) {
     global $pdo;
     como($empA, $adminA, 'Administrador');
     // Requires moneda column (migration 024); fails before that
     $pdo->prepare("UPDATE inventario_articulos SET moneda = 'USD', precio_venta = 50.00 WHERE id = ?")->execute([$cA['cap']]);
-    $cot = cotGuardar($pdo, 0,
-        ['cliente_id' => $cA['cliente'], 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')),
-         'moneda' => 'USD', 'tipo_cambio' => 17.0, 'precios_incluyen_iva' => 0],
-        [['articulo_id' => $cA['cap'], 'cantidad' => 1]]);
-    igual(50.0, (float)$cot['partidas'][0]['precio_unitario'], 'artículo USD en cotización USD debe quedar $50 USD');
+    conTipoCambioEmpresa($pdo, $empA, $adminA, 17.0, function () use ($pdo, $cA) {
+        $cot = cotGuardar($pdo, 0,
+            ['cliente_id' => $cA['cliente'], 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')),
+             'moneda' => 'USD', 'precios_incluyen_iva' => 0],
+            [['articulo_id' => $cA['cap'], 'cantidad' => 1]]);
+        igual(50.0, (float)$cot['partidas'][0]['precio_unitario'], 'artículo USD en cotización USD debe quedar $50 USD');
+    });
 });
 
 prueba('INV-MON-2: artículo en USD cotizado en MXN se multiplica por tipo_cambio', function () use ($empA, $adminA, $cA) {
     global $pdo;
-    como($empA, $adminA, 'Administrador');
     // cap.moneda fue puesto en 'USD' por INV-MON-1; precio_venta=50
-    $cot = cotGuardar($pdo, 0,
-        ['cliente_id' => $cA['cliente'], 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')),
-         'moneda' => 'MXN', 'tipo_cambio' => 17.0, 'precios_incluyen_iva' => 0],
-        [['articulo_id' => $cA['cap'], 'cantidad' => 1]]);
-    igual(850.0, (float)$cot['partidas'][0]['precio_unitario'], 'artículo USD en cotización MXN con tc=17 debe quedar $850 MXN');
+    conTipoCambioEmpresa($pdo, $empA, $adminA, 17.0, function () use ($pdo, $cA) {
+        $cot = cotGuardar($pdo, 0,
+            ['cliente_id' => $cA['cliente'], 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')),
+             'moneda' => 'MXN', 'precios_incluyen_iva' => 0],
+            [['articulo_id' => $cA['cap'], 'cantidad' => 1]]);
+        igual(850.0, (float)$cot['partidas'][0]['precio_unitario'], 'artículo USD en cotización MXN con tc=17 debe quedar $850 MXN');
+    });
 });
 
 prueba('INV-IVA-1 · D-61: la cotización usa el IVA de Mi empresa, no el tasa_iva del artículo', function () use ($empA, $adminA, $cA) {
@@ -417,4 +471,31 @@ prueba('INV-IVA-1 · D-61: la cotización usa el IVA de Mi empresa, no el tasa_i
         [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 1000]]);
     igual(0.16, (float)$cot['partidas'][0]['tasa_iva'], 'partida debe usar el IVA de Mi empresa (16%)');
     igual(160.0, (float)$cot['iva_total'], 'IVA total debe ser $160 (16% de $1000)');
+});
+
+grupo('P0-4 · el tipo de cambio es siempre el de Mi empresa, nunca el que mande el cliente');
+
+prueba('P0-4: en USD, el tipo de cambio enviado por el cliente se ignora; manda el de Mi empresa', function () use ($empA, $adminA, $cA) {
+    global $pdo;
+    conTipoCambioEmpresa($pdo, $empA, $adminA, 20.0, function () use ($pdo, $cA) {
+        // El cliente manda un tipo de cambio muy distinto (1.0, intento de manipular el total).
+        $c = cotGuardar($pdo, 0, encabezado($cA, ['moneda' => 'USD', 'tipo_cambio' => 1.0]), [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 10]]);
+        igual(20.0, (float)$c['tipo_cambio'], 'debe usar el de Mi empresa (20), no el del cliente (1)');
+    });
+});
+
+prueba('P0-4: en MXN, el tipo de cambio enviado por el cliente también se ignora; manda el de Mi empresa', function () use ($empA, $adminA, $cA) {
+    global $pdo;
+    conTipoCambioEmpresa($pdo, $empA, $adminA, 20.0, function () use ($pdo, $cA) {
+        $c = cotGuardar($pdo, 0, encabezado($cA, ['moneda' => 'MXN', 'tipo_cambio' => 999.0]), [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 1000]]);
+        igual(20.0, (float)$c['tipo_cambio'], 'debe usar el de Mi empresa (20), no el del cliente (999)');
+    });
+});
+
+prueba('P0-4: en USD, sin tipo de cambio configurado en Mi empresa, se rechaza aunque el cliente mande uno', function () use ($empA, $adminA, $cA) {
+    global $pdo;
+    como($empA, $adminA, 'Administrador');
+    lanza(function () use ($pdo, $cA) {
+        cotGuardar($pdo, 0, encabezado($cA, ['moneda' => 'USD', 'tipo_cambio' => 17.0]), [['articulo_id' => $cA['cap'], 'cantidad' => 1, 'precio_unitario' => 10]]);
+    }, CotizacionException::class, 'tipo de cambio');
 });

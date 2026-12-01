@@ -42,12 +42,23 @@ prueba('L-9: lo que incluye un servicio se congela al enviar la cotización', fu
     igual('Solo limpieza', cotObtener($pdo, (int)$borrador['id'])['partidas'][0]['incluye'], 'incluye del borrador:');
 });
 
-prueba('L-15 · D-48: el aviso de crédito convierte a pesos una cotización en dólares', function () {
+prueba('L-15 · D-48: el aviso de crédito convierte a pesos una cotización en dólares', function () use ($empQ, $adminQ) {
     global $pdo;
-    $cli = clienteQ(100000);
-    $eq = articuloQ('Equipo', 10000);
-    $cot = cotizacionQ($cli, [['articulo_id' => $eq, 'cantidad' => 1, 'precio_unitario' => 10000]], ['moneda' => 'USD', 'tipo_cambio' => 18]);
-    verdadero(cotObtener($pdo, (int)$cot['id'])['aviso_credito'] !== null, 'no avisa: 10,000 USD ≈ $180,000 rebasa $100,000');
+    // P0-4: el tipo de cambio ya no lo manda el cliente; hay que configurarlo en Mi empresa.
+    $marca = json_decode($pdo->query("SELECT marca FROM empresas WHERE id = $empQ")->fetchColumn(), true);
+    $marcaOriginal = $marca;
+    $marca['cotizaciones'] = ($marca['cotizaciones'] ?? []) + ['tipo_cambio' => 18.0];
+    $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marca), $empQ]);
+    como($empQ, $adminQ, 'Administrador');
+    try {
+        $cli = clienteQ(100000);
+        $eq = articuloQ('Equipo', 10000);
+        $cot = cotizacionQ($cli, [['articulo_id' => $eq, 'cantidad' => 1, 'precio_unitario' => 10000]], ['moneda' => 'USD']);
+        verdadero(cotObtener($pdo, (int)$cot['id'])['aviso_credito'] !== null, 'no avisa: 10,000 USD ≈ $180,000 rebasa $100,000');
+    } finally {
+        $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marcaOriginal), $empQ]);
+        como($empQ, $adminQ, 'Administrador');
+    }
 });
 
 prueba('L-19: una cotización vencida se aprueba solo si el cliente la aprobó dentro de la vigencia', function () {

@@ -213,12 +213,16 @@ en la interfaz, así que se quita.
   - Aplica a: lista principal, búsqueda, detalle, edición, adjuntos (ver y borrar), refacciones/inventario, cotizaciones (crear, ver, editar, cambiar estatus), equipos atendidos, contactos, Inicio (buscador global, contadores, alertas de atraso, programadas) y la clave de envío pública.
   - Lo que **NO** cambia: el aislamiento **entre empresas** (multiempresa) sigue intacto — esto es exclusivamente sobre roles dentro de la misma empresa. Tampoco cambian los permisos de un Técnico sobre acciones que ya dependían del **rol**, no de D-9 (p. ej. `puede_cerrar`, `puede_autorizar_descuentos`, editar el padrón de equipos, gestionar privilegios).
   - Implementación: `soloOrdenesPropias()` (`backend/lib/incidencias_helpers.php`) devuelve siempre `false`; todas las funciones que dependían de ella (`ordenVisibleParaSesion`, `filtroOrdenesSesion`, `filtrarOrdenesVisibles`, `ordenVisiblePorId`) quedan como "ve todo" sin tocar cada punto de uso por separado.
+- D-65 **Corrección de 3 bloqueantes P0 de la auditoría pre-producción del 2026-11-30** (`tests/cotizaciones_test.php`, `tests/cotizaciones2_test.php`, `tests/p1_test.php`, `tests/cobro_orden_test.php`):
+  - **P0-1 (dinero):** el cobro directo de una orden (`finConceptosDeOrden`) sumaba refacciones/servicios en USD como si fueran pesos. Ahora convierte al tipo de cambio de Mi empresa; si no está configurado, el concepto en USD se **excluye** del subtotal (misma convención que la valuación de inventario) y la interfaz avisa cuántos quedaron fuera (`usd_sin_convertir`), en vez de tratarlos 1:1 silenciosamente.
+  - **P0-3 (seguridad):** el descuento máximo se podía esquivar bajando `precio_unitario` directamente sin declarar `descuento_pct`. Ahora `cotDescuentosExcedidos` también cuenta el descuento implícito de bajar el precio bajo el de catálogo/congelado. Además, `costo_unitario` de una partida ya existente solo se acepta del cliente si quien edita **ve margen** (`cotVeMargen()`); si no, se conserva el costo congelado.
+  - **P0-4 (dinero/seguridad):** el tipo de cambio de una cotización lo aceptaba el servidor tal cual lo mandara el cliente. Ahora `cotValidarEncabezado` usa **siempre** el de Mi empresa (ya calculado en `$cfg['tipo_cambio']`), nunca el del request; en USD sigue exigiendo que esté configurado (> 0).
 
 ### 0.4 Notificaciones y adopción
 
 - D-19 No se requieren notificaciones por correo o WhatsApp para el lanzamiento.
 - D-20 En su lugar: **asistente guiado** para los primeros accesos, distinto por rol, que el usuario puede cerrar y volver a abrir cuando quiera (ver `docs/BACKLOG_PRELANZAMIENTO.md`).
-- D-21 No habrá portal de clientes antes del lanzamiento: el aislamiento por auditar es entre empresas y entre usuarios internos (D-9).
+- D-21 No habrá portal de clientes antes del lanzamiento: el aislamiento por auditar es entre empresas (D-64 revocó el aislamiento entre usuarios internos de la misma empresa).
 
 ---
 

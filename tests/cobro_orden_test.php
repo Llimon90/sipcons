@@ -53,6 +53,43 @@ prueba('D-49: sin cotización, la cuenta de la orden trae cargado el importe de 
     igual(2, count($o['detalle'] ?? []), 'conceptos en el detalle:');
 });
 
+prueba('P0-1: el cobro directo convierte a pesos una refacción y un servicio en USD', function () use ($empO, $adminO) {
+    global $pdo;
+    $ref = articuloO('Sensor USD', 'Refacción', 10, 100);
+    $pdo->prepare("UPDATE inventario_articulos SET moneda = 'USD' WHERE id = ?")->execute([$ref]);
+    $mo = articuloO('Visita USD', 'Servicio', 0, 50);
+    $pdo->prepare("UPDATE inventario_articulos SET moneda = 'USD' WHERE id = ?")->execute([$mo]);
+    $orden = ordenO();
+    aplicarO($empO, $adminO, $orden, $ref, 2);       // 2 × $100 USD
+    aplicarO($empO, $adminO, $orden, $mo, 1, true);  // 1 × $50 USD
+    $marca = json_decode($pdo->query("SELECT marca FROM empresas WHERE id = $empO")->fetchColumn(), true);
+    $marcaOriginal = $marca;
+    $marca['cotizaciones'] = ($marca['cotizaciones'] ?? []) + ['tipo_cambio' => 17.0];
+    $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marca), $empO]);
+    como($empO, $adminO, 'Administrador');
+    try {
+        $o = finOrigen($pdo, 'incidencia', $orden);
+        // (2 × 100 + 1 × 50) USD × 17 = 4250 MXN. Sin convertir, saldría 250.
+        igual(4250.0, (float)$o['subtotal'], 'subtotal convertido a pesos (tc=17):');
+    } finally {
+        $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marcaOriginal), $empO]);
+        como($empO, $adminO, 'Administrador');
+    }
+});
+
+prueba('P0-1: sin tipo de cambio configurado, un concepto en USD se excluye del subtotal (no se trata como 1:1)', function () use ($empO, $adminO) {
+    global $pdo;
+    $ref = articuloO('Bomba USD', 'Refacción', 10, 100);
+    $pdo->prepare("UPDATE inventario_articulos SET moneda = 'USD' WHERE id = ?")->execute([$ref]);
+    $filtro = articuloO('Filtro MXN', 'Refacción', 10, 150);
+    $orden = ordenO();
+    aplicarO($empO, $adminO, $orden, $ref, 1);
+    aplicarO($empO, $adminO, $orden, $filtro, 1);
+    $o = finOrigen($pdo, 'incidencia', $orden);
+    igual(150.0, (float)$o['subtotal'], 'solo el concepto en MXN entra al subtotal (no 100+150=250, ni 100 solo):');
+    verdadero(($o['usd_sin_convertir'] ?? 0) > 0, 'debe avisar que hay conceptos en USD sin convertir');
+});
+
 prueba('D-49: con cotización aprobada, crear la cuenta desde la orden usa la cotización', function () use ($empO, $adminO) {
     global $pdo;
     $mo = articuloO('Visita', 'Servicio', 0, 500);

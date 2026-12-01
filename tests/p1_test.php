@@ -16,27 +16,47 @@ function encP(int $cli, array $extra = []): array {
     return $extra + ['cliente_id' => $cli, 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+15 days')), 'moneda' => 'MXN'];
 }
 
+/** P0-4: el tipo de cambio ya no lo manda el cliente; se configura en Mi empresa para la prueba. */
+function conTipoCambioP1(PDO $pdo, int $emp, int $admin, float $tc, callable $fn) {
+    como($emp, $admin, 'Administrador');
+    $marca = json_decode($pdo->query("SELECT marca FROM empresas WHERE id = $emp")->fetchColumn(), true);
+    $marcaOriginal = $marca;
+    $marca['cotizaciones'] = ($marca['cotizaciones'] ?? []) + ['tipo_cambio' => $tc];
+    $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marca), $emp]);
+    como($emp, $admin, 'Administrador');
+    try {
+        return $fn();
+    } finally {
+        $pdo->prepare('UPDATE empresas SET marca = ? WHERE id = ?')->execute([json_encode($marcaOriginal), $emp]);
+        como($emp, $admin, 'Administrador');
+    }
+}
+
 grupo('Moneda con partidas (O-13)');
 
-prueba('O-13: cambiar la moneda sin confirmar la conversión se rechaza y no cambia nada', function () use ($cliP, $artP) {
+prueba('O-13: cambiar la moneda sin confirmar la conversión se rechaza y no cambia nada', function () use ($cliP, $artP, $empP, $adminP) {
     global $pdo;
     $cot = cotGuardar($pdo, 0, encP($cliP), [['articulo_id' => $artP, 'cantidad' => 1]]);
     $partidas = array_map(fn($p) => ['id' => $p['id'], 'cantidad' => $p['cantidad'], 'precio_unitario' => $p['precio_unitario']], $cot['partidas']);
-    lanza(fn() => cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'USD', 'tipo_cambio' => 20]), $partidas), CotizacionException::class);
+    conTipoCambioP1($pdo, $empP, $adminP, 20.0, function () use ($pdo, $cot, $cliP, $partidas) {
+        lanza(fn() => cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'USD']), $partidas), CotizacionException::class, 'confirma');
+    });
     igual('MXN', $pdo->query('SELECT moneda FROM cotizaciones WHERE id = ' . (int)$cot['id'])->fetchColumn(), 'moneda:');
 });
 
-prueba('O-13: con confirmación, las partidas se convierten al tipo de cambio indicado (y de regreso)', function () use ($cliP, $artP) {
+prueba('O-13: con confirmación, las partidas se convierten al tipo de cambio de Mi empresa (y de regreso)', function () use ($cliP, $artP, $empP, $adminP) {
     global $pdo;
     $cot = cotGuardar($pdo, 0, encP($cliP), [['articulo_id' => $artP, 'cantidad' => 2]]);
     $p = $cot['partidas'][0];
-    $usd = cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'USD', 'tipo_cambio' => 20, 'convertir_moneda' => 1]),
-        [['id' => $p['id'], 'cantidad' => 2, 'precio_unitario' => $p['precio_unitario']]]);
-    igual(50.0, (float)$usd['partidas'][0]['precio_unitario'], 'precio en USD (1000 / 20):');
-    igual(30.0, (float)$usd['partidas'][0]['costo_unitario'], 'costo en USD (600 / 20):');
-    $mxn = cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'MXN', 'convertir_moneda' => 1]),
-        [['id' => $p['id'], 'cantidad' => 2, 'precio_unitario' => 50]]);
-    igual(1000.0, (float)$mxn['partidas'][0]['precio_unitario'], 'precio de regreso en MXN (50 × 20):');
+    conTipoCambioP1($pdo, $empP, $adminP, 20.0, function () use ($pdo, $cot, $cliP, $p) {
+        $usd = cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'USD', 'convertir_moneda' => 1]),
+            [['id' => $p['id'], 'cantidad' => 2, 'precio_unitario' => $p['precio_unitario']]]);
+        igual(50.0, (float)$usd['partidas'][0]['precio_unitario'], 'precio en USD (1000 / 20):');
+        igual(30.0, (float)$usd['partidas'][0]['costo_unitario'], 'costo en USD (600 / 20):');
+        $mxn = cotGuardar($pdo, (int)$cot['id'], encP($cliP, ['moneda' => 'MXN', 'convertir_moneda' => 1]),
+            [['id' => $p['id'], 'cantidad' => 2, 'precio_unitario' => 50]]);
+        igual(1000.0, (float)$mxn['partidas'][0]['precio_unitario'], 'precio de regreso en MXN (50 × 20):');
+    });
 });
 
 grupo('Textos internos (O-14)');

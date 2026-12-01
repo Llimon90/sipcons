@@ -268,12 +268,24 @@ function cotCalcularTotales(array $partidas, bool $incluyenIva): array {
     ];
 }
 
+/**
+ * Descuento EFECTIVO de una partida: el mayor entre descuento_pct y el que resulta de bajar
+ * precio_unitario por debajo de precio_base (catálogo o congelado). P0-3: sin esto, alguien sin
+ * autorización esquiva el límite con precio_unitario bajo en vez de declarar descuento_pct.
+ */
+function cotDescuentoEfectivoPartida(array $p): float {
+    $base = (float)($p['precio_base'] ?? 0);
+    $implicito = $base > 0 ? max(0.0, (1 - (float)$p['precio_unitario'] / $base) * 100) : 0.0;
+    return max((float)$p['descuento_pct'], $implicito);
+}
+
 /** Partidas o total que rebasan el descuento máximo (vacío = dentro del límite). */
 function cotDescuentosExcedidos(array $totales, float $maximo): array {
     $excedidos = [];
     foreach ($totales['partidas'] as $i => $p) {
-        if ($p['descuento_pct'] > $maximo + 0.001) {
-            $excedidos[] = sprintf('Partida %d (%s): %s%%', $i + 1, $p['descripcion'] ?? '', rtrim(rtrim(number_format($p['descuento_pct'], 2), '0'), '.'));
+        $efectivo = cotDescuentoEfectivoPartida($p);
+        if ($efectivo > $maximo + 0.001) {
+            $excedidos[] = sprintf('Partida %d (%s): %s%%', $i + 1, $p['descripcion'] ?? '', rtrim(rtrim(number_format($efectivo, 2), '0'), '.'));
         }
     }
     if ($totales['subtotal'] > 0) {
@@ -458,13 +470,16 @@ function cotValidarEncabezado(PDO $pdo, array $d, array $cfg): array {
 
     $moneda = strtoupper((string)($d['moneda'] ?? 'MXN'));
     if (!in_array($moneda, COT_MONEDAS, true)) throw new CotizacionException('Moneda no válida.');
-    // Para cotizaciones MXN, tipo_cambio es opcional y sirve de tasa de referencia para artículos
-    // en USD; si no se indica, queda en 1.0 (sin conversión automática).
+    // P0-4 (D-62/D-65): el tipo de cambio es SIEMPRE el de Mi empresa, nunca el que mande el
+    // cliente (antes se aceptaba $d['tipo_cambio'] tal cual, así que un cliente podía mandar
+    // cualquier valor y alterar el total y el KPI "monto aprobado del mes"). Para cotizaciones
+    // MXN, 0 = sin configurar y queda en 1.0 (sin conversión automática de artículos en USD).
+    $tcEmpresa = round((float)($cfg['tipo_cambio'] ?? 0), 4);
     if ($moneda === 'MXN') {
-        $tc = (float)($d['tipo_cambio'] ?? 0) > 0 ? round((float)$d['tipo_cambio'], 4) : 1.0;
+        $tc = $tcEmpresa > 0 ? $tcEmpresa : 1.0;
     } else {
-        $tc = round((float)($d['tipo_cambio'] ?? 0), 4);
-        if ($tc <= 0) throw new CotizacionException('Captura el tipo de cambio de la cotización en dólares.', 400, 'faltan_datos');
+        $tc = $tcEmpresa;
+        if ($tc <= 0) throw new CotizacionException('Configura el tipo de cambio de tu empresa en Mi empresa → Personalización antes de cotizar en dólares.', 400, 'faltan_datos');
     }
 
     $fecha = (string)($d['fecha'] ?? date('Y-m-d'));
@@ -538,9 +553,16 @@ function cotPrepararPartidas(PDO $pdo, array $entrada, array $existentes, float 
             'descuento_pct' => cotR($p['descuento_pct'] ?? $base['descuento_pct'] ?? 0),
             'tasa_iva' => array_key_exists('tasa_iva', $p) ? (float)$p['tasa_iva'] : (float)$base['tasa_iva'],
             'es_exento' => !empty($p['es_exento'] ?? $base['es_exento']) ? 1 : 0,
-            // El costo de una partida nueva lo deriva el servidor del artículo; el de una
-            // ya existente se respeta si la interfaz lo manda (convertido al cambiar la moneda).
-            'costo_unitario' => ($base['id'] && array_key_exists('costo_unitario', $p)) ? cotR($p['costo_unitario']) : cotR($base['costo_unitario']),
+            // El costo de una partida nueva lo deriva el servidor del artículo; el de una ya
+            // existente se respeta si la interfaz lo manda (convertido al cambiar la moneda),
+            // PERO solo de quien ve margen (P0-3): si no, "costo_unitario" del cliente se ignora
+            // y se conserva el congelado, para que nadie sin ese permiso pueda falsear el margen.
+            'costo_unitario' => ($base['id'] && cotVeMargen() && array_key_exists('costo_unitario', $p)) ? cotR($p['costo_unitario']) : cotR($base['costo_unitario']),
+            // P0-3: precio de referencia (catálogo en una partida nueva; el ya congelado en una
+            // existente) para que cotDescuentosExcedidos() detecte un descuento disfrazado de
+            // "precio_unitario" bajo sin declarar descuento_pct. No se guarda en la BD (no está
+            // en COT_CAMPOS_PARTIDA).
+            'precio_base' => cotR($base['precio_unitario']),
         ];
     }
     return $salida;
