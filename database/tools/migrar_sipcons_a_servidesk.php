@@ -53,6 +53,7 @@ mb_internal_encoding('UTF-8');
 // Reescritura de rutas de archivos (uploads/... -> uploads/e<ID>/...): sin esto,
 // backend/archivo.php daría 404 a TODO adjunto migrado. Ver rutas_empresa.php.
 require_once __DIR__ . '/rutas_empresa.php';
+require_once __DIR__ . '/folios_empresa.php';
 
 $opts = getopt('', ['origen:', 'destino:', 'host:', 'user:', 'pass:', 'empresa:', 'prefijo-folio:', 'force', 'migrar-auditoria', 'migrar-analytics', 'resolver-folios-duplicados']);
 $ORIGEN   = $opts['origen']  ?? null;
@@ -362,8 +363,17 @@ try {
     }
 
     echo "7. Inicializar contadores de folio (e1_folios)\n";
-    $maxInc = (int)$pdo->query("SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(numero_incidente, '^.*[^0-9]', '') AS UNSIGNED)),0) FROM {$d('incidencias')} WHERE numero_incidente REGEXP '[0-9]+\$'")->fetchColumn();
-    $maxVen = (int)$pdo->query("SELECT COALESCE(MAX(CAST(REGEXP_REPLACE(folio, '^.*[^0-9]', '') AS UNSIGNED)),0) FROM {$d('ventas')} WHERE folio REGEXP '[0-9]+\$'")->fetchColumn();
+    // Portátil a propósito: el máximo sufijo numérico se calcula en PHP, no con
+    // REGEXP_REPLACE en SQL (MySQL 5.7 de Hostinger no lo tiene, es de MySQL 8+;
+    // el error que da es "No database selected" al no reconocer la función).
+    $maxInc = 0;
+    foreach ($pdo->query("SELECT numero_incidente FROM {$d('incidencias')}")->fetchAll(PDO::FETCH_COLUMN) as $f) {
+        $maxInc = max($maxInc, sufijoNumericoFolio($f));
+    }
+    $maxVen = 0;
+    foreach ($pdo->query("SELECT folio FROM {$d('ventas')}")->fetchAll(PDO::FETCH_COLUMN) as $f) {
+        $maxVen = max($maxVen, sufijoNumericoFolio($f));
+    }
     $pdo->prepare("INSERT INTO {$d('folios')} (clave, ultimo) VALUES ('incidencias', ?) ON DUPLICATE KEY UPDATE ultimo = GREATEST(ultimo, VALUES(ultimo))")->execute([$maxInc]);
     $pdo->prepare("INSERT INTO {$d('folios')} (clave, ultimo) VALUES ('ventas', ?) ON DUPLICATE KEY UPDATE ultimo = GREATEST(ultimo, VALUES(ultimo))")->execute([$maxVen]);
     echo "   folios: incidencias.ultimo=$maxInc, ventas.ultimo=$maxVen\n";
