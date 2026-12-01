@@ -51,13 +51,13 @@ prueba('D-42: Inicio no cuenta las programadas en la bandeja ni en los contadore
     igual(0, (int)($c['json']['incidencias'] ?? -1), 'contador del menú:');
 });
 
-prueba('D-42 · D-9: el Técnico ve sus programadas y no las ajenas', function () use ($empP, $tecP, $nomP, $manana) {
+prueba('D-42 · D-64: el Técnico ve las programadas propias y las de otros (D-9 revocada)', function () use ($empP, $tecP, $nomP, $manana) {
     [, $mia] = ordenP($manana, $nomP);
     [, $ajena] = ordenP($manana, 'Otro Tecnico');
     $prog = llamar($empP, $tecP, 'Técnico', 'GET', 'backend/server.php', ['get' => ['programadas' => '1']]);
     $folios = foliosLista($prog);
     verdadero(in_array($mia, $folios, true), 'no ve su programada');
-    verdadero(!in_array($ajena, $folios, true), 've una programada ajena');
+    verdadero(in_array($ajena, $folios, true), 'no ve una programada de otro técnico');
 });
 
 prueba('D-42: una programada no cuenta como atrasada', function () use ($manana) {

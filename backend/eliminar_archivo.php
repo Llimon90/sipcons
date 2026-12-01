@@ -89,7 +89,7 @@ try {
 
     if ($modulo === 'incidencias') {
         // Bloquea la orden primero (mismo orden que eliminar-incidencia.php)
-        $orden = ordenVisiblePorId($pdo, $idOrden, true);  // D-9: ajena = no existe
+        $orden = ordenVisiblePorId($pdo, $idOrden, true);  // D-64 (ya es "ve todo")
         if (!$orden) responderArchivo(404, ['success' => false, 'error' => 'La orden de servicio no existe.']);
         $folio = $orden['numero_incidente'] ?: null;
         // El adjunto se busca por su nombre exacto entre los de esa orden (nada de LIKE)

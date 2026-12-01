@@ -1,7 +1,7 @@
 <?php
 // O-6: agrega un contacto al cliente de una orden de servicio sin salir de la orden.
 // Lo puede hacer quien edita la orden (permiso incidencias y, para el Técnico, solo en sus
-// órdenes: D-9). No repite contactos (sin distinguir mayúsculas). Mantiene sincronizada la
+// órdenes: D-64, ya "ve todo"). No repite contactos (sin distinguir mayúsculas). Mantiene sincronizada la
 // columna clientes.contactos (nombres separados por "; ").
 //   POST JSON { incidencia_id, nombre, telefono?, email? } -> { exito, contacto }
 require_once __DIR__ . '/../auth/middleware.php';
@@ -27,7 +27,7 @@ if ($nombre === '' || mb_strlen($nombre) > 150) responderContacto(['exito' => fa
 if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) responderContacto(['exito' => false, 'mensaje' => 'El correo del contacto no es válido.'], 400);
 
 try {
-    $orden = ordenVisiblePorId($pdo, (int)($body['incidencia_id'] ?? 0));  // D-9
+    $orden = ordenVisiblePorId($pdo, (int)($body['incidencia_id'] ?? 0));  // D-64
     if (!$orden) responderContacto(['exito' => false, 'mensaje' => 'La orden de servicio no existe.'], 404);
     $cliente = clienteDelCatalogo($pdo, (string)$orden['cliente']);
     $st = $pdo->prepare('SELECT id, nombre FROM clientes WHERE nombre = ? LIMIT 1');

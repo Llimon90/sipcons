@@ -46,7 +46,7 @@ $modulosPermitidos = $m[1] === 'manuales' ? ['soporte'] : match ($carpeta) {
 if ($modulosPermitidos !== null && !array_filter($modulosPermitidos, 'tienePermiso')) {
     noEncontrado();
 }
-// D-9: un adjunto de orden solo lo ve el Técnico asignado a esa orden
+// D-64: un adjunto de orden lo ve cualquier Técnico de la empresa (D-9 revocada)
 if ($m[1] === 'uploads' && $carpeta === '') {
     require_once __DIR__ . '/lib/incidencias_helpers.php';
     if (soloOrdenesPropias()) {

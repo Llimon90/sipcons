@@ -199,14 +199,20 @@ function limitesSubida(): array {
 }
 
 // ---------------------------------------------------------------------
-// D-9: el Técnico ve y edita solo las órdenes donde está asignado.
-// Se usa en todos los endpoints que listan, abren o modifican órdenes o lo que
-// cuelga de ellas (adjuntos, refacciones, cotizaciones). Los demás roles ven todas.
+// D-64 (revoca D-9, 2026-12-01): el Técnico ve y edita TODAS las órdenes, como
+// un Administrador operativo. Decisión GLOBAL del dueño (no configurable por
+// empresa): el equipo necesita ver el trabajo de todos, no solo el propio.
+// soloOrdenesPropias() siempre false deja "ve todo" en cascada a las funciones
+// de abajo (ordenVisibleParaSesion, filtroOrdenesSesion, filtrarOrdenesVisibles,
+// ordenVisiblePorId), usadas en todos los endpoints que listan, abren o
+// modifican órdenes o lo que cuelga de ellas (adjuntos, refacciones,
+// cotizaciones, equipos atendidos, contactos). El aislamiento ENTRE EMPRESAS
+// no depende de esto y sigue intacto.
 // ---------------------------------------------------------------------
 require_once __DIR__ . '/estadisticas_helpers.php';  // separarTecnicos, tecnicoCoincide, sqlCoincideTecnico
 
 function soloOrdenesPropias(): bool {
-    return ($_SESSION['rol'] ?? '') === 'Técnico';
+    return false;
 }
 
 /** Nombre con el que el usuario en sesión aparece en incidencias.tecnico (alias o nombre). */

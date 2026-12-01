@@ -110,7 +110,8 @@ if ($method === "GET") {
     /** Responde con la orden que ya registró este mismo envío. */
     $responderYaRegistrada = function (array $fila) use ($pdo) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        // S-4 · D-9: con la clave de una orden que no es suya, el Técnico no recibe sus datos
+        // D-64: ordenVisibleParaSesion() ya es "ve todo"; esta guarda queda solo por
+        // si algún día se reintroduce una restricción de visibilidad.
         if (!ordenVisibleParaSesion($pdo, $fila['tecnico'] ?? '')) {
             http_response_code(409);
             echo json_encode(['success' => false, 'motivo' => 'clave_repetida',

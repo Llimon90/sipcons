@@ -17,8 +17,9 @@ Las secciones 1 a 9 describen lo que hace el código hoy; úsalas como mapa, no 
 3. Permisos que solo se verifican en el **frontend** (`scripts/*.js`, HTML) y no en el
    **backend** (`backend/*.php`, `auth/`, `config/`). Supón que el atacante llama al endpoint
    directamente, con cualquier parámetro.
-4. **Aislamiento**: datos de otra empresa (prefijo de tablas, `usuarios.empresa_id`,
-   carpetas `uploads/e<ID>/`) o, para el rol Técnico, órdenes que no son suyas (D-9).
+4. **Aislamiento entre empresas**: prefijo de tablas, `usuarios.empresa_id`, carpetas
+   `uploads/e<ID>/`. (El Técnico SÍ ve y edita órdenes de otros técnicos dentro de su
+   misma empresa: D-9 fue revocada por D-64. Eso no es un hallazgo.)
 5. **Condiciones de carrera y doble envío**: lecturas fuera de transacción, folios
    consecutivos sin bloqueo, falta de idempotencia, dos usuarios editando a la vez.
 6. **Estados imposibles**: estatus fuera de la lista, Asignado sin técnico, Pendiente sin

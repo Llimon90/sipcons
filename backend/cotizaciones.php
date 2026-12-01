@@ -60,7 +60,7 @@ try {
         require_once __DIR__ . '/lib/incidencias_helpers.php';
         if (!cotAccesoModulo() || soloOrdenesPropias()) {
             cotExigir(!empty($_GET['incidencia_id']), 'Indica la orden de servicio.');
-            // Técnico: solo de una orden suya, y solo las que creó (D-9, RP-17)
+            // Técnico sin módulo: de cualquier orden (D-9 revocada, D-64), pero solo las que creó (RP-17)
             require_once __DIR__ . '/lib/incidencias_helpers.php';
             cotExigir(ordenVisiblePorId($pdo, (int)$_GET['incidencia_id']) !== null, 'La orden de servicio no existe.');
             if (!cotAccesoModulo()) $_GET['creado_por_sesion'] = 1;

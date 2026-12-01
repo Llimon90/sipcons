@@ -8,7 +8,7 @@ if ($conn->connect_error) {
 }
 
 // Criterio: más días abierta que la meta de cumplimiento de la empresa (Mi empresa) y sin cerrar
-// D-9: el Técnico solo ve las alertas de sus órdenes
+// D-64: el Técnico ve las alertas de todas las órdenes (D-9 revocada)
 require_once __DIR__ . '/lib/incidencias_helpers.php';
 [$soloMias, $paramsMias] = filtroOrdenesSesion($pdo);
 $st = $pdo->prepare("SELECT id, numero_incidente, cliente, sucursal, estatus, fecha, tecnico

@@ -21,7 +21,7 @@ try {
     $st->execute([$id]);
     $fila = $st->fetch(PDO::FETCH_ASSOC);
 
-    if (!$fila || !ordenVisibleParaSesion($pdo, $fila['tecnico'] ?? '')) {  // D-9: ajena = no existe
+    if (!$fila || !ordenVisibleParaSesion($pdo, $fila['tecnico'] ?? '')) {  // D-64 (ya es "ve todo")
         http_response_code(404);
         echo json_encode(['error' => 'La orden de servicio no existe o fue eliminada']);
         exit;

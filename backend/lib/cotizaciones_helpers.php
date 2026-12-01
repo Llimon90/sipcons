@@ -158,7 +158,7 @@ function cotPuedeVer(array $cot): bool {
 
 function cotPuedeEditar(array $cot): bool {
     if ($cot['estatus'] !== 'borrador' || !empty($cot['reemplazada_por'])) return false;
-    if (!cotPuedeVer($cot)) return false;  // D-9: orden reasignada = ya no es suya
+    if (!cotPuedeVer($cot)) return false;  // D-64: cotPuedeVer() ya no depende de D-9 (revocada); manda RP-17 (creado_por)
     if (cotAccesoModulo()) return true;
     return tienePermiso('incidencias') && !empty($cot['incidencia_id']) && (int)$cot['creado_por'] === cotUsuarioId();
 }
@@ -688,7 +688,7 @@ function cotDatosDesdeIncidencia(PDO $pdo, int $incidenciaId): array {
     $st->execute([$incidenciaId]);
     $inc = $st->fetch(PDO::FETCH_ASSOC);
     require_once __DIR__ . '/incidencias_helpers.php';
-    if ($inc && !ordenVisibleParaSesion($pdo, $inc['tecnico'] ?? '')) $inc = false;  // D-9
+    if ($inc && !ordenVisibleParaSesion($pdo, $inc['tecnico'] ?? '')) $inc = false;  // D-64 (ya es "ve todo"; ver D-9, revocada)
     if ($inc) unset($inc['tecnico']);
     if (!$inc) throw new CotizacionException('La orden de servicio no existe.', 404, 'no_existe');
     // Las incidencias guardan el nombre del cliente: se busca en el catálogo
@@ -1181,7 +1181,7 @@ function cotReactivarIncidencia(PDO $pdo, int $id): array {
         $st = $pdo->prepare('SELECT * FROM incidencias WHERE id = ? FOR UPDATE');
         $st->execute([$cot['incidencia_id']]);
         $inc = $st->fetch(PDO::FETCH_ASSOC);
-        // D-9: el Técnico solo mueve sus órdenes (aunque tenga el módulo de cotizaciones)
+        // D-64: ordenVisibleParaSesion() ya es "ve todo" (ver D-9, revocada).
         if (!$inc || !ordenVisibleParaSesion($pdo, $inc['tecnico'] ?? '')) throw new CotizacionException('La orden de servicio ligada ya no existe.');
         if ($inc['estatus'] !== 'Pendiente') throw new CotizacionException('La orden de servicio ya no está en Pendiente (está en ' . $inc['estatus'] . ').');
         $nuevo = trim((string)$inc['tecnico']) !== '' ? 'Asignado' : 'Abierto';
