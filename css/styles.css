@@ -18,6 +18,31 @@
   --brand-dm-fill: #2f6fa8;
 }
 
+/* ===== TRANSICIONES ENTRE PÁGINAS =====
+   View Transitions API nativa del navegador: sin JS, sin tocar la navegación.
+   En navegadores sin soporte se ve exactamente igual que hoy (no hay regresión).
+   El menú lateral (.sidebar) y el contenido (#mainContent) llevan nombre propio
+   para que el navegador los empate entre la página vieja y la nueva: el menú,
+   idéntico en cada pantalla, queda fijo en vez de desvanecerse con el resto. */
+@view-transition {
+  navigation: auto;
+}
+.sidebar {
+  view-transition-name: app-sidebar;
+}
+#mainContent {
+  view-transition-name: app-main;
+}
+::view-transition-old(app-main),
+::view-transition-new(app-main) {
+  animation-duration: 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}
+
 /* ===== ESTILOS GENERALES ===== */
 body {
   font-family: Arial, sans-serif;

@@ -1,4 +1,15 @@
 /* Páginas de acceso (login y registro). Colores de marca vía branding/tema.css.php */
+
+/* Transición suave entre login/registro/contratar (View Transitions API nativa,
+   sin JS). Sin soporte en el navegador se ve igual que hoy. */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}
 :root {
   --bg: #f0f3f7;
   --card: #ffffff;
