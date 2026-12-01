@@ -37,15 +37,15 @@ prueba('S-2: contratar.php rechaza una sesión de un usuario que ya no existe', 
     igual(401, $r['http'], 'sesión de usuario eliminado: ' . substr($r['texto'], 0, 120));
 });
 
-prueba('S-4 · D-9: la clave de envío de una orden ajena no devuelve sus datos al Técnico', function () use ($empS, $tecS) {
+prueba('S-4 · D-64: la clave de envío de una orden de otro técnico sí devuelve sus datos (D-9 revocada)', function () use ($empS, $tecS) {
     global $pdo;
     $clave = bin2hex(random_bytes(16));
     $pdo->prepare("INSERT INTO incidencias (numero_incidente, cliente, contacto, sucursal, fecha, categoria, estatus, falla, tecnico, clave_envio)
-                   VALUES ('SG-4', 'Cliente secreto', 'Contacto secreto', '', CURDATE(), 'General', 'Abierto', 'x', 'Otro técnico', ?)")->execute([$clave]);
+                   VALUES ('SG-4', 'Cliente compartido', 'Contacto compartido', '', CURDATE(), 'General', 'Abierto', 'x', 'Otro técnico', ?)")->execute([$clave]);
     $pdo->exec("INSERT INTO clientes (nombre, rfc, direccion, telefono, contactos, email) VALUES ('Cliente S4', '', '', '', 'A', '')");
     $r = llamar($empS, $tecS, 'Técnico', 'POST', 'backend/server.php', ['post' => ['clave_envio' => $clave, 'reporte_cliente' => '', 'cliente' => 'Cliente S4',
         'contacto' => 'A', 'sucursal' => '', 'fecha' => date('Y-m-d'), 'tecnico' => '', 'status' => 'Abierto', 'falla' => 'Revisión', 'notas' => '', 'categoria' => 'General']]);
-    verdadero(!str_contains($r['texto'], 'Cliente secreto'), 'se filtró la orden ajena: ' . substr($r['texto'], 0, 160));
+    verdadero(str_contains($r['texto'], 'Cliente compartido'), 'no mostró la orden ya registrada de otro técnico: ' . substr($r['texto'], 0, 160));
 });
 
 prueba('S-5: una celda que empieza con = + - @ se neutraliza en los CSV', function () {
@@ -65,7 +65,7 @@ prueba('S-6: los fallos de una IP no bloquean el correo desde otra IP', function
     $pdo->prepare('DELETE FROM login_intentos WHERE usuario = ?')->execute([$correo]);
 });
 
-prueba('S-9 · D-9: una cotización ajena responde 404 al Técnico, igual que una inexistente', function () use ($empS, $adminS, $tecS) {
+prueba('S-9: una cotización suelta (sin orden, sin módulo de cotizaciones) sigue respondiendo 404 al Técnico', function () use ($empS, $adminS, $tecS) {
     global $pdo;
     $pdo->exec("INSERT INTO clientes (nombre, rfc, direccion, telefono, contactos, email) VALUES ('Cliente S9', '', '', '', 'A', '')");
     $cli = (int)$pdo->lastInsertId();
@@ -74,5 +74,5 @@ prueba('S-9 · D-9: una cotización ajena responde 404 al Técnico, igual que un
     $cot = cotGuardar($pdo, 0, ['cliente_id' => $cli, 'sucursal' => '', 'fecha' => date('Y-m-d'), 'vigencia_hasta' => date('Y-m-d', strtotime('+5 days')), 'moneda' => 'MXN', 'precios_incluyen_iva' => 0], [['articulo_id' => $art, 'cantidad' => 1]]);
     $r = llamar($empS, $tecS, 'Técnico', 'GET', 'backend/cotizaciones.php', ['get' => ['accion' => 'detalle', 'id' => $cot['id']]]);
     como($empS, $adminS, 'Administrador');
-    igual(404, $r['http'], 'cotización ajena:');
+    igual(404, $r['http'], 'cotización suelta:');
 });

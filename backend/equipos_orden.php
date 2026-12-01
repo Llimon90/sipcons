@@ -26,7 +26,7 @@ try {
     switch ("$metodo:$accion") {
         case 'GET:listar':
             $id = (int)($_GET['incidencia_id'] ?? 0);
-            if (!ordenVisiblePorId($pdo, $id)) responderEquipos(404, ['mensaje' => 'La orden de servicio no existe.']);  // D-9
+            if (!ordenVisiblePorId($pdo, $id)) responderEquipos(404, ['mensaje' => 'La orden de servicio no existe.']);  // D-64
             responderEquipos(200, ['equipos' => eqoListar($pdo, $id)]);
 
         case 'POST:agregar':

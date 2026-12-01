@@ -66,12 +66,12 @@ prueba('D-41: no se liga una serie que está en el padrón de otro cliente', fun
     igual(400, $r['http'], 'serie de otro cliente:');
 });
 
-prueba('D-41 · D-9: el Técnico agrega equipos en su orden, no en una ajena', function () use ($empE, $tecE, $nomE) {
+prueba('D-41 · D-64: el Técnico agrega equipos en su orden y en una de otro técnico (D-9 revocada)', function () use ($empE, $tecE, $nomE) {
     $mia = ordenEq($nomE);
     $r = apiEq($empE, $tecE, 'Técnico', 'agregar', ['incidencia_id' => $mia, 'numero_serie' => 'ST-' . bin2hex(random_bytes(3)), 'equipo' => 'Báscula', 'marca' => 'Torrey', 'modelo' => 'L']);
     igual(200, $r['http'], 'en su orden (' . mb_substr($r['texto'], 0, 150) . '):');
     $r = apiEq($empE, $tecE, 'Técnico', 'agregar', ['incidencia_id' => ordenEq('Otro Tecnico'), 'numero_serie' => 'SX-' . bin2hex(random_bytes(3)), 'equipo' => 'B', 'marca' => 'T', 'modelo' => 'L']);
-    verdadero($r['http'] === 404 || $r['http'] === 403, "agregó en una orden ajena (HTTP {$r['http']})");
+    igual(200, $r['http'], 'en una orden de otro técnico (' . mb_substr($r['texto'], 0, 150) . '):');
 });
 
 prueba('D-41: la serie no se repite en la orden; quitarla de la orden no la borra del padrón', function () use ($empE, $adminE) {

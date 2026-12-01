@@ -151,7 +151,7 @@ try {
     $st = $pdo->prepare('SELECT * FROM incidencias WHERE id = ? FOR UPDATE');
     $st->execute([$idIncidencia]);
     $anterior = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$anterior || !ordenVisibleParaSesion($pdo, $anterior['tecnico'] ?? '')) {  // D-9
+    if (!$anterior || !ordenVisibleParaSesion($pdo, $anterior['tecnico'] ?? '')) {  // D-64 (ya es "ve todo")
         rechazar(404, 'no_existe', 'Esta orden de servicio ya no existe; es posible que alguien la haya eliminado.');
     }
 

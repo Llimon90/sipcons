@@ -225,7 +225,7 @@ prueba('CV-9: al reactivar desde una cotización, una orden Pendiente con técni
 
 grupo('Correcciones de la auditoría del paso 4');
 
-prueba('H-03 · D-9: un Técnico con el módulo de cotizaciones no saca de Pendiente una orden ajena', function () use ($empE, $adminE, $tecE) {
+prueba('H-03 · D-64: un Técnico con el módulo de cotizaciones sí saca de Pendiente una orden de otro técnico (D-9 revocada)', function () use ($empE, $adminE, $tecE) {
     global $pdo;
     como($empE, $adminE, 'Administrador');
     $ajena = ordenE(['estatus' => 'Pendiente', 'tecnico' => 'Otro Tecnico Ajeno', 'motivo_estatus' => 'Refacción']);
@@ -234,8 +234,8 @@ prueba('H-03 · D-9: un Técnico con el módulo de cotizaciones no saca de Pendi
     $r = llamar($empE, $tecE, 'Técnico', 'POST', 'backend/cotizaciones.php', ['get' => ['accion' => 'reactivar_incidencia'], 'json' => ['id' => (int)$cot['id']]]);
     $pdo->prepare("UPDATE permisos_rol SET permitido = 0 WHERE rol = 'Técnico' AND modulo = 'cotizaciones'")->execute();
     como($empE, $adminE, 'Administrador');
-    verdadero(empty($r['json']['exito']), 'reactivó una orden ajena (HTTP ' . $r['http'] . ')');
-    igual('Pendiente', filaE($ajena)['estatus'], 'estatus de la orden ajena:');
+    verdadero(!empty($r['json']['exito']), 'no reactivó la orden de otro técnico (HTTP ' . $r['http'] . ': ' . mb_substr($r['texto'] ?? '', 0, 120) . ')');
+    igual('Asignado', filaE($ajena)['estatus'], 'estatus de la orden:');
 });
 
 prueba('H-07 · D-6: el motivo del servicio también es obligatorio al editar', function () use ($empE, $adminE) {

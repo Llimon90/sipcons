@@ -26,7 +26,7 @@ try {
     $params = [];
     $types = "";
 
-    // D-9: el Técnico solo ve sus órdenes; los mantenimientos programados (sin
+    // D-64: el Técnico ve todas las órdenes (D-9 revocada); los mantenimientos programados (sin
     // técnico, "Por asignar") no le corresponden.
     require_once __DIR__ . '/lib/incidencias_helpers.php';
     // A-H10: los programados siempre están "Por asignar": con filtro de técnico no hay ninguno
@@ -148,7 +148,7 @@ try {
         $incidencias[] = $fila;
     }
 
-    $incidencias = filtrarOrdenesVisibles($pdo, $incidencias);  // D-9: comparación exacta
+    $incidencias = filtrarOrdenesVisibles($pdo, $incidencias);  // D-64 (ya es "ve todo")
     if (ob_get_length()) ob_clean();
     echo json_encode(empty($incidencias) ? ["message" => "No se encontraron datos"] : $incidencias);
 

@@ -56,7 +56,7 @@ function folioIncidencia(PDO $pdo, int $id): ?string {
     $stmt->execute([$id]);
     $orden = $stmt->fetch(PDO::FETCH_ASSOC);
     $folio = $orden ? $orden['numero_incidente'] : false;
-    // D-9: para el Técnico, una orden ajena es como si no existiera
+    // D-64: el Técnico ve cualquier orden, no solo las suyas (D-9 revocada)
     if ($orden && !ordenVisibleParaSesion($pdo, $orden['tecnico'] ?? '')) $folio = false;
     if ($folio === false) {
         throw new InventarioException('La orden de servicio no existe.');
@@ -388,7 +388,7 @@ try {
         exigirAlgunPermiso('incidencias');
         $incId = (int)($body['incidencia_id'] ?? 0);
         $pdo->beginTransaction();
-        $folio = folioIncidencia($pdo, $incId);  // bloquea la orden y aplica D-9
+        $folio = folioIncidencia($pdo, $incId);  // bloquea la orden y aplica D-64
         $servicio = invAplicarServicio($pdo, $incId, (int)($body['articulo_id'] ?? 0), invNumero($body['cantidad'] ?? 1),
             (int)($_SESSION['user_id'] ?? 0) ?: null, $_SESSION['nombre'] ?? null);
         registrarAuditoria('incidencias', $incId, 'CONCEPTO', null, ['servicio_aplicado' => (int)($body['articulo_id'] ?? 0), 'cantidad' => invNumero($body['cantidad'] ?? 1)], $folio);

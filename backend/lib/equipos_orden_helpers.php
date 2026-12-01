@@ -3,7 +3,7 @@
 // uno se liga al padrón del cliente. Si la serie no está en el padrón, se da de alta desde
 // la orden con equipo, marca y modelo (lo puede hacer quien edita la orden, incluido el
 // Técnico; en el padrón el Técnico sigue sin editar ni borrar).
-require_once __DIR__ . '/incidencias_helpers.php';   // ordenVisiblePorId (D-9)
+require_once __DIR__ . '/incidencias_helpers.php';   // ordenVisiblePorId (D-64)
 require_once __DIR__ . '/sucursales_helpers.php';    // sucLigarRegistro (D-44)
 
 class EquipoOrdenException extends RuntimeException {
@@ -58,7 +58,7 @@ function eqoAgregar(PDO $pdo, int $incidenciaId, string $serie, array $nuevo = [
     $propia = !$pdo->inTransaction();
     if ($propia) $pdo->beginTransaction();
     try {
-        $orden = ordenVisiblePorId($pdo, $incidenciaId, true);  // D-9
+        $orden = ordenVisiblePorId($pdo, $incidenciaId, true);  // D-64
         if (!$orden) throw new EquipoOrdenException('La orden de servicio no existe.', 404);
         $st = $pdo->prepare('SELECT id, padron_id FROM incidencia_equipos WHERE incidencia_id = ? AND numero_serie = ?');
         $st->execute([$incidenciaId, $serie]);
@@ -115,7 +115,7 @@ function eqoAgregar(PDO $pdo, int $incidenciaId, string $serie, array $nuevo = [
 
 /** Quita el equipo de la orden (no lo borra del padrón). */
 function eqoQuitar(PDO $pdo, int $incidenciaId, int $id): void {
-    $orden = ordenVisiblePorId($pdo, $incidenciaId);  // D-9
+    $orden = ordenVisiblePorId($pdo, $incidenciaId);  // D-64
     if (!$orden) throw new EquipoOrdenException('La orden de servicio no existe.', 404);
     $st = $pdo->prepare('SELECT numero_serie FROM incidencia_equipos WHERE id = ? AND incidencia_id = ?');
     $st->execute([$id, $incidenciaId]);

@@ -60,7 +60,7 @@ powershell -ExecutionPolicy Bypass -File herramientas\auditar.ps1 -Diff
 - Los endpoints que terminan con `die()`/`exit` se prueban a través de su lógica en
   `backend/lib/*_helpers.php`. Si la regla vive dentro del endpoint, primero se extrae a un
   helper (test primero) y el endpoint lo llama.
-- El nombre del test describe la regla y cita su ID: `D-9: un Técnico no abre una orden ajena`.
+- El nombre del test describe la regla y cita su ID: `D-64: el Técnico ve y edita cualquier orden de la empresa`.
 
 ## Auditorías
 

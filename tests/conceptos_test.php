@@ -62,13 +62,13 @@ prueba('D-23: un servicio aplicado se puede quitar', function () use ($empC, $ad
     igual(0, (int)$pdo->query("SELECT COUNT(*) FROM incidencia_servicios WHERE incidencia_id = $orden")->fetchColumn(), 'servicios que quedan:');
 });
 
-prueba('D-23 · D-9: el Técnico aplica servicios en sus órdenes, no en las ajenas', function () use ($empC, $tecC, $nomC, $adminC) {
+prueba('D-23 · D-64: el Técnico aplica servicios en su orden y en una ajena (D-9 revocada)', function () use ($empC, $tecC, $nomC, $adminC) {
     $mo = articuloC('Visita', 'Servicio', 0, 200);
     $mia = ordenC($nomC);
     $ajena = ordenC('Otro Tecnico');
     igual(200, invC($empC, $tecC, 'Técnico', 'aplicar_servicio', ['incidencia_id' => $mia, 'articulo_id' => $mo, 'cantidad' => 1])['http'], 'en su orden:');
     $r = invC($empC, $tecC, 'Técnico', 'aplicar_servicio', ['incidencia_id' => $ajena, 'articulo_id' => $mo, 'cantidad' => 1]);
-    verdadero(empty($r['json']['exito']), 'aplicó un servicio en una orden ajena');
+    verdadero(!empty($r['json']['exito']), 'no pudo aplicar un servicio en la orden de otro técnico: ' . mb_substr($r['texto'], 0, 120));
     como($empC, $adminC, 'Administrador');
 });
 
@@ -211,9 +211,9 @@ prueba('O-6: quien edita la orden agrega un contacto al cliente, sin repetirlo',
     igual(1, (int)$st->fetchColumn(), 'contactos con ese nombre:');
 });
 
-prueba('O-6 · D-9: el Técnico no agrega contactos desde una orden ajena', function () use ($empC, $tecC, $adminC) {
+prueba('O-6 · D-64: el Técnico sí agrega contactos desde una orden de otro técnico (D-9 revocada)', function () use ($empC, $tecC, $adminC) {
     $r = llamar($empC, $tecC, 'Técnico', 'POST', 'backend/agregar-contacto.php', ['json' => ['incidencia_id' => ordenC('Otro Tecnico'), 'nombre' => 'X']]);
-    verdadero(empty($r['json']['exito']) && $r['http'] >= 400, "agregó un contacto desde una orden ajena (HTTP {$r['http']})");
+    verdadero(!empty($r['json']['exito']), "no agregó un contacto desde la orden de otro técnico (HTTP {$r['http']}: " . mb_substr($r['texto'] ?? '', 0, 120) . ')');
     como($empC, $adminC, 'Administrador');
 });
 

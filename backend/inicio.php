@@ -52,7 +52,7 @@ function diasDesdeCompletada(PDO $pdo, array $filas): array {
 
 /** Nombre con el que el usuario aparece en incidencias.tecnico (ver estadisticas_tecnico.php). */
 function identidadTecnico(PDO $pdo): string {
-    return identidadTecnicoSesion($pdo);  // una sola identidad para todos los endpoints (D-9)
+    return identidadTecnicoSesion($pdo);  // una sola identidad para todos los endpoints (D-64)
     $identidad = trim($_SESSION['nombre'] ?? '');
     try {
         $stmt = $pdo->prepare("SELECT alias_tecnico FROM usuarios WHERE id = ? LIMIT 1");
@@ -84,7 +84,7 @@ function filaBandeja(array $f): array {
 
 $accion = $_GET['accion'] ?? 'panel';
 $verIncidencias = tienePermiso('incidencias');
-// D-9: contador y buscador del Técnico solo cuentan sus órdenes
+// D-64: contador y buscador del Técnico cuentan todas las órdenes (D-9 revocada)
 require_once __DIR__ . '/lib/incidencias_helpers.php';
 [$soloMias, $paramsMias] = filtroOrdenesSesion($pdo);
 
@@ -154,7 +154,7 @@ try {
         if (!$verIncidencias) responder($datos);
 
         $activas = array_map('filaBandeja', incidenciasActivas($pdo));
-        // D-42: próximas programadas (fecha futura), visibles para todos con D-9
+        // D-42: próximas programadas (fecha futura), visibles para todos (D-64)
         $st = $pdo->prepare("SELECT id, numero_incidente, cliente, sucursal, falla, tecnico, estatus, fecha
                              FROM incidencias WHERE " . sqlOrdenProgramada() . " AND $soloMias ORDER BY fecha ASC, id ASC LIMIT 50");
         $st->execute($paramsMias);
