@@ -45,16 +45,6 @@
         'Administrador': [BIENVENIDA, P.indicadores, P.bandeja, P.ordenes, P.cotizaciones, P.finanzas, P.informes, P.usuarios, P.empresa, P.historial, FINAL]
     };
 
-    // D-66: aviso corto de "qué hay de nuevo", separado del recorrido de onboarding de
-    // arriba. Se dispara una sola vez por versión (backend/lib/asistente_helpers.php,
-    // NOVEDADES_VERSION) a quien ya conocía el sistema. Para la siguiente ronda de
-    // novedades: cambia esta lista y sube NOVEDADES_VERSION en el backend.
-    var NOVEDADES = [
-        { titulo: 'Qué hay de nuevo', texto: 'Desde tu última visita actualizamos el sistema. Esto es un repaso rápido — ciérralo cuando quieras.' },
-        { titulo: 'Los Técnicos ya ven todas las órdenes', texto: 'Antes cada Técnico solo veía las órdenes donde estaba asignado. Ahora ve y puede editar <b>todas</b> las órdenes de la empresa, como un Administrador operativo.' },
-        { titulo: 'Atajo: Nuevo cliente desde Inicio', texto: 'Junto a "Nueva orden de servicio" y "Nueva cotización" ahora también tienes <b>Nuevo cliente</b>, directo desde Inicio.' }
-    ];
-
     // ------------------------------------------------------------ estado en el servidor
     function guardar(estado) {
         return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado: estado }) })
@@ -62,7 +52,7 @@
     }
 
     // ------------------------------------------------------------ recorrido
-    var capa, marco, tarjeta, pasos = [], actual = 0, modoNovedades = false;
+    var capa, marco, tarjeta, pasos = [], actual = 0;
 
     /** El módulo existe para este rol (auth-guard oculta lo no permitido). */
     function permitido(el) {
@@ -163,7 +153,7 @@
     }
 
     function terminar(estado) {
-        guardar(modoNovedades ? 'novedades_vista' : estado);
+        guardar(estado);
         document.removeEventListener('keydown', teclado);
         window.removeEventListener('resize', reubicar);
         window.removeEventListener('scroll', reubicar, true);
@@ -177,7 +167,6 @@
 
     function iniciar(rol) {
         if (tarjeta) return;
-        modoNovedades = false;
         var lista = RECORRIDOS[rol] || RECORRIDOS['Técnico'];
         pasos = lista.filter(function (p) { return !p.sel || permitido(document.querySelector(p.sel)); });
         if (pasos.length < 3) return;
@@ -185,17 +174,8 @@
         mostrar(0);
     }
 
-    /** D-66: aviso corto de "qué hay de nuevo", para quien ya conocía el sistema. */
-    function iniciarNovedades() {
-        if (tarjeta) return;
-        modoNovedades = true;
-        pasos = NOVEDADES;
-        construir();
-        mostrar(0);
-    }
-
     // ------------------------------------------------------------ arranque
-    window.AppAsistente = { iniciar: iniciar, novedades: iniciarNovedades };
+    window.AppAsistente = { iniciar: iniciar };
 
     function arrancar() {
         var pedido = /[?&]recorrido=1/.test(window.location.search);
@@ -205,7 +185,6 @@
                 if (!j || !j.exito) return;
                 // Se espera a que Inicio pinte su bandeja para poder resaltarla
                 if (pedido || j.estado === 'nuevo') setTimeout(function () { iniciar(j.rol); }, 900);
-                else if (j.novedades) setTimeout(function () { iniciarNovedades(); }, 900);
             }).catch(function () {});
     }
 
