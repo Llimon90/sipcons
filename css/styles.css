@@ -3527,3 +3527,15 @@ html[data-theme="dark"] .buscador-item small, html[data-theme="dark"] .buscador-
 
 /* Aviso de "sucursal nueva" bajo el campo Sucursal (D-44 / #1) */
 .suc-aviso { display: block; margin-top: 4px; color: #b45309; font-size: 0.8rem; line-height: 1.3; }
+
+/* Botones del modal de equipo del padrón (perfil-cliente.html): Eliminar a la
+   izquierda, Cancelar/Guardar a la derecha. En móvil, los tres en columna y
+   a todo el ancho en vez de amontonarse en una sola fila. */
+.pc-equipo-botones { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pc-equipo-botones-der { display: flex; justify-content: flex-end; gap: 8px; flex: 1 1 auto; }
+@media (max-width: 480px) {
+  .pc-equipo-botones { flex-direction: column-reverse; align-items: stretch; }
+  .pc-equipo-botones-der { flex-direction: column; }
+  .pc-equipo-botones-der .btn-secundario, .pc-equipo-botones-der .btn-primary,
+  .pc-equipo-botones #btn-eliminar-equipo { width: 100%; justify-content: center; }
+}

@@ -83,10 +83,13 @@
 @media (min-width: 1025px) {
   .inv-tabla td:first-child { white-space: nowrap; }
   .inv-tabla td:nth-child(2) { min-width: 180px; }
+  /* Solo en tabla de escritorio: en móvil la tabla pasa a verse como tarjetas
+     (table.tabla-cards, display:block) y un 1% real aplastaría una fila de
+     "sin resultados" (un solo <td colspan> que a la vez es el último). */
+  .inv-tabla td:last-child { width: 1%; }
 }
 .inv-sub { display: block; font-size: 0.8rem; color: #6c7a89; }
 .inv-acciones { display: grid; grid-template-columns: repeat(2, auto); gap: 6px; justify-content: end; }
-.inv-tabla td:last-child { width: 1%; }
 .inv-acciones button {
   width: auto;
   padding: 6px 9px;
