@@ -5,6 +5,7 @@
 
     var datos = null;
     var filtro = 'urgentes';
+    var orden = 'antiguo';  // antiguo = más días primero; reciente = menos días primero
     var MAX_FILAS = 12;
 
     function $(id) { return document.getElementById(id); }
@@ -129,6 +130,7 @@
     function pintarBandeja() {
         var f = FILTROS[filtro] || FILTROS.urgentes;
         var lista = datos.bandeja.filter(f.prueba);
+        lista.sort(function (a, b) { return orden === 'reciente' ? a.dias - b.dias : b.dias - a.dias; });
         var recorte = datos.bandeja_recortada ? '<p class="ini-mas">Se muestran ' + numero(datos.bandeja.length) + ' de ' + numero(datos.bandeja_recortada) + ' órdenes activas. <a href="public/reportes.html">Buscar más</a></p>' : '';
         var chips = ['urgentes', 'sin_tecnico', 'todas'];
         if (chips.indexOf(filtro) === -1) chips.push(filtro);
@@ -137,7 +139,11 @@
                 var total = datos.bandeja.filter(FILTROS[c].prueba).length;
                 return '<button type="button" class="ini-chip' + (c === filtro ? ' activo' : '') + '" data-filtro="' + c + '" aria-pressed="' + (c === filtro) + '">' +
                     FILTROS[c].nombre + ' <span>' + total + '</span></button>';
-            }).join('') + '</div><a class="ini-ver" href="public/reportes.html">Buscar más <i class="fas fa-arrow-right"></i></a></div>';
+            }).join('') +
+            '</div><label class="ini-orden">Ordenar <select id="ini-orden-sel" aria-label="Ordenar la bandeja">' +
+            '<option value="antiguo"' + (orden === 'antiguo' ? ' selected' : '') + '>Más antigua primero</option>' +
+            '<option value="reciente"' + (orden === 'reciente' ? ' selected' : '') + '>Más reciente primero</option>' +
+            '</select></label><a class="ini-ver" href="public/reportes.html">Buscar más <i class="fas fa-arrow-right"></i></a></div>';
         if (!lista.length) {
             html += '<p class="ini-vacio"><i class="fas fa-circle-check"></i> ' + f.vacio + '</p>';
         } else {
@@ -212,6 +218,9 @@
         }
         var fila = e.target.closest('.ini-tabla tbody tr[data-id]');
         if (fila) window.location.href = 'public/detalle.html?id=' + fila.getAttribute('data-id');
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'ini-orden-sel') { orden = e.target.value; pintarBandeja(); }
     });
     document.addEventListener('keydown', function (e) {
         var fila = e.target.closest && e.target.closest('.ini-tabla tbody tr[data-id]');
