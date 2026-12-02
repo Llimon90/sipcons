@@ -4,9 +4,14 @@ Mientras no haya cuota de Argon, los cambios de lógica de negocio se despliegan
 suite en verde y se anotan aquí para la auditoría de repaso cuando Argon vuelva.
 No se audita con modelos menores (la independencia es el objetivo). Ver `CLAUDE.md` regla 4.
 
-## 2026-12-01 — Aviso de "qué hay de nuevo" (D-66) y atajo "Nuevo cliente" en Inicio
+## 2026-12-01 — Aviso de "qué hay de nuevo" (D-66, REVOCADA el mismo día) y atajo "Nuevo cliente" en Inicio
 
-Experimental: el dueño va a probar la UX en vivo y puede revertirse. Suite completa: **435/435**.
+El tramo de D-66 descrito abajo **se revocó y revirtió por completo el mismo día**, tras la prueba en vivo
+del dueño (ver `docs/REGLAS_NEGOCIO.md`, D-66 tachada). Código y esquema quedan idénticos a antes de D-66
+(migración `026_revertir_novedades_usuario.sql` quita `usuarios.novedades_version`). Solo queda vigente el
+atajo "Nuevo cliente" en Inicio y el arreglo de tema oscuro de "Mis métricas" — ninguno de los dos estaba
+en duda. Nada que auditar aquí sobre D-66: ya no existe en el código. Suite completa tras revertir: 435/435
+(el mismo conteo: D-66 agregaba y quitaba el mismo número de pruebas).
 
 - **D-66:** nueva columna `usuarios.novedades_version` (migración 025) + `backend/lib/asistente_helpers.php`
   (`novedadesDisponible`, `novedadesPendientes`, `novedadesGuardar`) + `backend/asistente.php` (ahora también

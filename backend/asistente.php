@@ -1,8 +1,7 @@
 <?php
-// Asistente guiado por rol (D-20) y aviso de "qué hay de nuevo" (D-66).
-//   GET            -> { exito, estado: nuevo|cerrado|terminado|null, rol, novedades: bool }
-//   POST {estado}  -> 'cerrado'/'terminado' guarda el progreso del onboarding;
-//                     'novedades_vista' marca el aviso de novedades como visto
+// Asistente guiado por rol (D-20).
+//   GET            -> { exito, estado: nuevo|cerrado|terminado|null, rol }
+//   POST {estado}  -> guarda 'cerrado' o 'terminado' en la cuenta del usuario
 require_once __DIR__ . '/../auth/middleware.php';
 require_once __DIR__ . '/lib/asistente_helpers.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -22,17 +21,11 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $body = json_decode(file_get_contents('php://input'), true) ?: [];
         $estado = (string)($body['estado'] ?? '');
-        if ($estado === 'novedades_vista') {
-            if (!$enSoporte) novedadesGuardar($pdo, $usuarioId, $empresaId);
-            responderAsistente(['exito' => true, 'estado' => $estado]);
-        }
         if (!in_array($estado, ASISTENTE_ESTADOS, true)) responderAsistente(['exito' => false, 'mensaje' => 'Estado no válido.'], 400);
         if (!$enSoporte) asistenteGuardar($pdo, $usuarioId, $empresaId, $estado);
         responderAsistente(['exito' => true, 'estado' => $estado]);
     }
-    $estadoAsistente = $enSoporte ? 'terminado' : asistenteEstado($pdo, $usuarioId, $empresaId);
-    $novedades = $enSoporte ? false : novedadesPendientes($pdo, $usuarioId, $empresaId, $estadoAsistente);
-    responderAsistente(['exito' => true, 'estado' => $estadoAsistente, 'rol' => $rol, 'novedades' => $novedades]);
+    responderAsistente(['exito' => true, 'estado' => $enSoporte ? 'terminado' : asistenteEstado($pdo, $usuarioId, $empresaId), 'rol' => $rol]);
 } catch (Throwable $e) {
     error_log('Asistente: ' . $e->getMessage());
     responderAsistente(['exito' => false, 'mensaje' => 'No se pudo consultar el recorrido guiado.'], 500);
