@@ -14,8 +14,6 @@
     var inPublic = /\/public\//.test(window.location.pathname);
     var authPath = inPublic ? '../auth/' : 'auth/';
     var indexPath = inPublic ? '../index.html' : 'index.html';
-    // Marca de que este navegador ya inició sesión alguna vez (ver redirección sin sesión)
-    var INGRESO_KEY = 'app_ya_entro';
 
     // ---------- Tema claro / oscuro ----------
     // El tema vive en la cuenta del usuario (usuarios.tema) y se recuerda en
@@ -94,7 +92,6 @@
         }
     };
     function marcarAuthListo(user, modulos, empresa) {
-        try { localStorage.setItem(INGRESO_KEY, '1'); } catch (e) { /* sin storage */ }
         authState.ready = true;
         authState.user = user;
         authState.modulos = modulos;
@@ -199,14 +196,9 @@
                 // 403 = empresa bloqueada: el login muestra el motivo
                 return r.json().catch(function () { return {}; }).then(function (j) {
                     try { if (j && j.mensaje) sessionStorage.setItem('aviso_login', j.mensaje); } catch (e) { /* nada */ }
-                    // Quien llega a la dirección principal sin haber entrado nunca desde
-                    // este navegador es un visitante: ve el sitio de ventas, no el login
-                    var yaEntro = false;
-                    try { yaEntro = !!localStorage.getItem(INGRESO_KEY); } catch (e) { /* sin storage */ }
-                    if (r.status === 401 && !inPublic && !yaEntro) {
-                        window.location.replace('soluciones/');
-                        return null;
-                    }
+                    // SIPCONS es de una sola empresa, sin sitio de ventas propio: quien
+                    // no tiene sesión siempre va al login, nunca a soluciones/ (ese es
+                    // el sitio de ventas de Servidesk, un producto aparte).
                     window.location.replace(authPath + 'login.html');
                     return null;
                 });
