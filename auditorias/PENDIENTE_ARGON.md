@@ -4,6 +4,24 @@ Mientras no haya cuota de Argon, los cambios de lógica de negocio se despliegan
 suite en verde y se anotan aquí para la auditoría de repaso cuando Argon vuelva.
 No se audita con modelos menores (la independencia es el objetivo). Ver `CLAUDE.md` regla 4.
 
+## 2026-12-01 — Corte a producción real + `schema.sql` no reflejaba las migraciones 017/018/024
+
+Corte real de SIPCONS → Servidesk en `sipcons1_servidesk` (empresa 1), vía
+`migrar_sipcons_a_servidesk.php` + `verificar_migracion.php` (✅ PASA, conteos exactos en
+todas las tablas mapeadas). `master` corregido (`DEPLOYPATH` apuntaba a `apptest`, ahora
+`/app`) y mergeado con `pruebas`. Suite completa: **431/431**.
+
+**Hallazgo del dueño, confirmado con evidencia:** `database/schema.sql` **no incluía** las
+migraciones 017 (`sucursal_id` en incidencias/padrón/ventas/cotizaciones + tablas
+`cliente_sucursales` e `incidencia_equipos`), 018 (`clientes.limite_credito`,
+`cobros.tipo`, `inventario_articulos.controla_serie`,
+`inventario_movimientos.numero_serie`) y 024 (`inventario_articulos.moneda`/`tasa_iva`),
+pese a que la convención del proyecto (`CLAUDE.md`/`DEPLOY.md`) dice que cada migración se
+refleja ahí. Se corrigió `schema.sql` para incluirlas (verificado: 431/431 sigue en verde
+cargando el esquema limpio). **Punto a mirar con lupa:** confirmar que ninguna otra
+migración (001-026) tenga el mismo hueco — se revisaron manualmente 013-024 contra el
+código real de cada migración; 025/026 se cancelan entre sí (D-66, revocada el mismo día).
+
 ## 2026-12-01 — Aviso de "qué hay de nuevo" (D-66, REVOCADA el mismo día) y atajo "Nuevo cliente" en Inicio
 
 El tramo de D-66 descrito abajo **se revocó y revirtió por completo el mismo día**, tras la prueba en vivo
