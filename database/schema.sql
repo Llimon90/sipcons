@@ -236,6 +236,7 @@ CREATE TABLE IF NOT EXISTS `e1_clientes` (
   `email` varchar(100) NOT NULL,
   `fecha_registro` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `dias_credito` int(11) NOT NULL DEFAULT '0' COMMENT 'Días de crédito para el vencimiento de sus cuentas (0 = contado)',
+  `limite_credito` decimal(14,2) DEFAULT NULL COMMENT 'Límite de crédito (NULL = sin límite); D-48, migración 018',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -249,6 +250,21 @@ CREATE TABLE IF NOT EXISTS `e1_cliente_contactos` (
   KEY `idx_cliente_id` (`cliente_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Catálogo de sucursales de cada cliente (D-44, migración 017)
+CREATE TABLE IF NOT EXISTS `e1_cliente_sucursales` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `cliente_id` int(11) NOT NULL,
+  `nombre` varchar(150) NOT NULL,
+  `direccion` varchar(255) DEFAULT NULL,
+  `contacto` varchar(150) DEFAULT NULL,
+  `telefono` varchar(30) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `creado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_cliente_nombre` (`cliente_id`,`nombre`),
+  KEY `idx_cliente` (`cliente_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `e1_incidencias` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `reporte_cliente` varchar(100) DEFAULT NULL,
@@ -256,6 +272,7 @@ CREATE TABLE IF NOT EXISTS `e1_incidencias` (
   `cliente` varchar(255) DEFAULT NULL,
   `contacto` varchar(255) DEFAULT NULL,
   `sucursal` varchar(255) DEFAULT NULL,
+  `sucursal_id` int(11) DEFAULT NULL COMMENT 'Sucursal del catálogo cliente_sucursales (D-44, migración 017); `sucursal` de texto se conserva como historial',
   `fecha` date DEFAULT NULL,
   `tecnico` varchar(255) DEFAULT NULL,
   `falla` text,
@@ -269,7 +286,8 @@ CREATE TABLE IF NOT EXISTS `e1_incidencias` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_numero_incidente` (`numero_incidente`),
   UNIQUE KEY `uniq_clave_envio` (`clave_envio`),
-  KEY `idx_incidencias_numero_serie` (`numero_serie`)
+  KEY `idx_incidencias_numero_serie` (`numero_serie`),
+  KEY `idx_sucursal_id` (`sucursal_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Contador de folios por tipo de documento: nunca retrocede (migración 011)
@@ -285,6 +303,20 @@ CREATE TABLE IF NOT EXISTS `e1_archivos_incidencias` (
   `ruta_archivo` varchar(255) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_incidencia` (`incidencia_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Equipos (números de serie) atendidos en una orden, ligados al padrón (D-41, migración 017)
+CREATE TABLE IF NOT EXISTS `e1_incidencia_equipos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `incidencia_id` int(11) NOT NULL,
+  `padron_id` int(11) DEFAULT NULL,
+  `numero_serie` varchar(100) NOT NULL,
+  `creado_por` int(11) DEFAULT NULL,
+  `creado_por_nombre` varchar(150) DEFAULT NULL,
+  `creado_en` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_orden_serie` (`incidencia_id`,`numero_serie`),
+  KEY `idx_padron` (`padron_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `e1_marcas` (
@@ -329,6 +361,7 @@ CREATE TABLE IF NOT EXISTS `e1_inventario_articulos` (
   `nombre` varchar(150) NOT NULL,
   `categoria` varchar(30) NOT NULL COMMENT 'Equipo | Refacción | Consumible | Herramienta | Servicio | Mano de obra',
   `controla_existencia` tinyint(1) NOT NULL DEFAULT '1' COMMENT '0 = servicio o mano de obra: sin existencias',
+  `controla_serie` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = al aplicarlo en una orden se pide el N/S de cada pieza (D-45, migración 018)',
   `marca` varchar(100) DEFAULT NULL,
   `modelo` varchar(100) DEFAULT NULL,
   `descripcion` text,
@@ -337,6 +370,8 @@ CREATE TABLE IF NOT EXISTS `e1_inventario_articulos` (
   `stock_minimo` decimal(12,2) NOT NULL DEFAULT '0.00',
   `costo_unitario` decimal(12,2) NOT NULL DEFAULT '0.00',
   `precio_venta` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `moneda` char(3) NOT NULL DEFAULT 'MXN' COMMENT 'Moneda del precio de venta (MXN|USD) (migración 024)',
+  `tasa_iva` decimal(4,2) NOT NULL DEFAULT 0.16 COMMENT 'Tasa de IVA del artículo (0.16, 0.08, 0.00) (migración 024)',
   `ubicacion` varchar(100) DEFAULT NULL,
   `imagen` varchar(255) DEFAULT NULL COMMENT 'Foto del producto (uploads/e<ID>/inventario/...)',
   `activo` tinyint(1) NOT NULL DEFAULT '1',
@@ -355,6 +390,7 @@ CREATE TABLE IF NOT EXISTS `e1_inventario_movimientos` (
   `existencia_resultante` decimal(12,2) NOT NULL,
   `costo_unitario` decimal(12,2) DEFAULT NULL,
   `precio_unitario` decimal(12,2) DEFAULT NULL COMMENT 'Precio de venta del día del movimiento (D-51)',
+  `numero_serie` varchar(255) DEFAULT NULL COMMENT 'Series de las piezas del movimiento (D-45, migración 018)',
   `motivo` varchar(255) DEFAULT NULL,
   `referencia_tipo` varchar(20) DEFAULT NULL COMMENT 'incidencia | venta | manual',
   `referencia_id` int(11) DEFAULT NULL,
@@ -376,8 +412,10 @@ CREATE TABLE IF NOT EXISTS `e1_ventas` (
   `fecha_registro` date NOT NULL,
   `fecha_actualizacion` date DEFAULT NULL,
   `sucursal` varchar(100) NOT NULL DEFAULT '',
+  `sucursal_id` int(11) DEFAULT NULL COMMENT 'Sucursal del catálogo cliente_sucursales (D-44, migración 017)',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_folio` (`folio`)
+  UNIQUE KEY `uniq_folio` (`folio`),
+  KEY `idx_sucursal_id` (`sucursal_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `e1_venta_detalles` (
@@ -430,6 +468,7 @@ CREATE TABLE IF NOT EXISTS `e1_padron_equipos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `cliente` varchar(255) NOT NULL,
   `sucursal` varchar(255) DEFAULT NULL,
+  `sucursal_id` int(11) DEFAULT NULL COMMENT 'Sucursal del catálogo cliente_sucursales (D-44, migración 017)',
   `equipo` varchar(255) NOT NULL,
   `marca` varchar(255) DEFAULT NULL,
   `modelo` varchar(255) DEFAULT NULL,
@@ -448,7 +487,8 @@ CREATE TABLE IF NOT EXISTS `e1_padron_equipos` (
   `reemplazo_articulo_id` int(11) DEFAULT NULL COMMENT 'Artículo de inventario instalado',
   PRIMARY KEY (`id`),
   KEY `idx_venta_detalle` (`venta_detalle_id`),
-  KEY `idx_reemplazo` (`reemplazo_incidencia_id`)
+  KEY `idx_reemplazo` (`reemplazo_incidencia_id`),
+  KEY `idx_sucursal_id` (`sucursal_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Servicios y mano de obra aplicados en una orden: no tienen existencias (migración 015, D-23)
@@ -508,6 +548,7 @@ CREATE TABLE IF NOT EXISTS `e1_cotizaciones` (
   `cliente_id` int(11) DEFAULT NULL,
   `cliente_nombre` varchar(255) NOT NULL,
   `sucursal` varchar(255) DEFAULT NULL,
+  `sucursal_id` int(11) DEFAULT NULL COMMENT 'Sucursal del catálogo cliente_sucursales (D-44, migración 017)',
   `contacto_id` int(10) UNSIGNED DEFAULT NULL,
   `contacto_nombre` varchar(150) DEFAULT NULL,
   `incidencia_id` int(11) DEFAULT NULL,
@@ -543,7 +584,8 @@ CREATE TABLE IF NOT EXISTS `e1_cotizaciones` (
   KEY `idx_estatus` (`estatus`, `vigencia_hasta`),
   KEY `idx_cliente` (`cliente_id`),
   KEY `idx_incidencia` (`incidencia_id`),
-  KEY `idx_serie` (`folio_base`, `version`)
+  KEY `idx_serie` (`folio_base`, `version`),
+  KEY `idx_sucursal_id` (`sucursal_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `e1_cotizacion_partidas` (
@@ -633,6 +675,7 @@ CREATE TABLE IF NOT EXISTS `e1_cobros` (
   `cuenta_id` int(11) NOT NULL,
   `fecha` date NOT NULL,
   `monto` decimal(14,2) NOT NULL,
+  `tipo` varchar(15) NOT NULL DEFAULT 'cobro' COMMENT 'cobro | nota_credito (D-48, migración 018)',
   `forma` varchar(20) NOT NULL DEFAULT 'transferencia' COMMENT 'transferencia | efectivo | tarjeta | cheque | otro',
   `referencia` varchar(100) DEFAULT NULL,
   `notas` varchar(255) DEFAULT NULL,

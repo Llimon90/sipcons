@@ -31,7 +31,7 @@ window.AppSucursales = (function () {
             var existe = nombres.some(function (n) { return norm(n) === v; });
             aviso.hidden = existe;
             if (!existe) {
-                aviso.textContent = '➕ Sucursal nueva: se dará de alta para este cliente. (Registradas: ' + nombres.join(', ') + ')';
+                aviso.textContent = '➕ Sucursal nueva: se dará de alta para este cliente. Si quisiste una ya existente, elígela de la lista.';
             }
         }
 
