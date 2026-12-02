@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png" />
   <link rel="icon" href="../img/favicon.ico" />
   <link rel="apple-touch-icon" href="../img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="../css/styles.css?v=20261201">
+    <link rel="stylesheet" href="../css/styles.css?v=20261202">
     <link rel="stylesheet" href="../css/dark.css?v=20261201">
     <link rel="stylesheet" href="../css/cotizaciones.css?v=20261125">
     <link rel="stylesheet" href="../branding/tema.css.php">
@@ -246,13 +246,13 @@
                 <div id="ext-aviso-periodicidad" style="font-size:0.85rem; margin-top:8px;"></div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="pc-equipo-botones">
                 <!-- BOTÓN ELIMINAR (Oculto por defecto) -->
                 <button type="button" id="btn-eliminar-equipo" onclick="eliminarEquipoPadron()" style="display:none" class="btn-rojo">
                     <i class="fas fa-trash-alt"></i> Eliminar
                 </button>
-                
-                <div style="text-align:right; flex-grow:1;">
+
+                <div class="pc-equipo-botones-der">
                     <button type="button" onclick="cerrarModalEquipo()" class="btn-secundario">Cancelar</button>
                     <button type="submit" id="btn-guardar-equipo" class="btn-primary"><i class="fas fa-save"></i> Guardar</button>
                 </div>

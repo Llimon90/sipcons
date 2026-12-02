@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png" />
   <link rel="icon" href="../img/favicon.ico" />
   <link rel="apple-touch-icon" href="../img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="../css/styles.css?v=20261201">
+    <link rel="stylesheet" href="../css/styles.css?v=20261202">
     <link rel="stylesheet" href="../css/dark.css?v=20261201">
     <link rel="stylesheet" href="../branding/tema.css.php">
     <script src="../branding/marca.js.php"></script>
@@ -298,6 +298,11 @@
             .filter-group { flex-direction: column; gap: 14px; }
             .filter-item { min-width: 100%; }
             .chart-actions { flex-direction: column; gap: 5px; }
+            /* 4 pestañas en una sola fila con flex:1 no caben a 375px: el texto
+               largo se parte en varias líneas desparejas y la última se corta.
+               En dos filas de dos, cada una tiene espacio para su texto completo. */
+            .tabs { flex-wrap: wrap; }
+            .tab { flex: 1 1 calc(50% - 4px); padding: 10px 8px; font-size: 12.5px; }
         }
 
         .tabs {
