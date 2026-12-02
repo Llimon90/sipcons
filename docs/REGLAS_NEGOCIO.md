@@ -223,6 +223,9 @@ en la interfaz, así que se quita.
 - D-19 No se requieren notificaciones por correo o WhatsApp para el lanzamiento.
 - D-20 En su lugar: **asistente guiado** para los primeros accesos, distinto por rol, que el usuario puede cerrar y volver a abrir cuando quiera (ver `docs/BACKLOG_PRELANZAMIENTO.md`).
 - D-21 No habrá portal de clientes antes del lanzamiento: el aislamiento por auditar es entre empresas (D-64 revocó el aislamiento entre usuarios internos de la misma empresa).
+- D-66 **Aviso corto de "qué hay de nuevo" tras un upgrade**, separado del recorrido de onboarding de D-20 (decisión del dueño, 2026-12-01; experimental: el dueño va a probar la UX en vivo y puede revertirse). `usuarios.novedades_version` (migración 025) guarda la última versión de novedades que el usuario ya vio; si no coincide con `NOVEDADES_VERSION` (`backend/lib/asistente_helpers.php`) **y** el usuario ya conocía el sistema (su asistente de onboarding no está pendiente), ve en Inicio un recorrido corto de 2-3 pasos con lo que cambió, en vez de — o además de — el onboarding completo. Un usuario nuevo no lo ve (ya le toca el recorrido completo). Pensado para escalar a recorridos exclusivos por sección nueva (pendiente, no implementado todavía) sin agregar peso: nada de esto hace llamadas extra al servidor más allá de la consulta que ya hacía el asistente.
+
+
 
 ---
 

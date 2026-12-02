@@ -47,6 +47,7 @@
         $('ini-venta').hidden = modulos.indexOf('ventas') === -1 || (auth.user && auth.user.rol === 'Técnico');
         $('ini-cotizacion').hidden = modulos.indexOf('cotizaciones') === -1;  // O-10
         $('ini-articulo').hidden = modulos.indexOf('inventario') === -1;
+        $('ini-cliente').hidden = modulos.indexOf('clientes') === -1;  // O-10
     }
 
     // ------------------------------------------------------------ operación

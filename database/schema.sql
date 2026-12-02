@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `nombre` varchar(100) NOT NULL,
   `alias_tecnico` varchar(150) DEFAULT NULL COMMENT 'Nombre exacto tal como aparece en incidencias.tecnico, si difiere de usuarios.nombre',
   `asistente` varchar(20) DEFAULT NULL COMMENT 'Asistente guiado: NULL = pendiente, cerrado, terminado (D-20)',
+  `novedades_version` varchar(20) DEFAULT NULL COMMENT 'Última versión de "qué hay de nuevo" que vio (D-66)',
   `preferencias` text DEFAULT NULL COMMENT 'Preferencias personales en JSON (O-15)',
   `foto` varchar(255) DEFAULT NULL COMMENT 'Foto de perfil (uploads/e<ID>/usuarios/...); D-46',
   `debe_cambiar_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = contraseña temporal del panel; se cambia al entrar (L-13)',

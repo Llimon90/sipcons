@@ -261,6 +261,24 @@ html[data-theme="dark"] tbody tr:hover > th { background-color: transparent; }
 /* ---------- Estadísticas / Métricas ---------- */
 html[data-theme="dark"] .tab.active { background: var(--brand-dm-fill); color: #fff; }
 
+/* ---------- Mis métricas (perfil.html, mis-metricas.css define sus propias variables --mm-*) ---------- */
+html[data-theme="dark"] #pf-metricas {
+  --mm-primary: #e6edf3;
+  --mm-accent: var(--brand-dm-accent);
+  --mm-accent-dark: var(--brand-dm-accent-2);
+  --mm-success: #4ade80;
+  --mm-warning: #fbbf24;
+  --mm-danger: #f87171;
+  --mm-info: #38bdf8;
+  --mm-surface: #16212d;
+  --mm-surface-alt: #1b2836;
+  --mm-border: #2c3d50;
+  --mm-text: #e6edf3;
+  --mm-muted: #8fa1b3;
+  --mm-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --mm-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
 /* ---------- Ajustes: selector de tema ---------- */
 html[data-theme="dark"] .tema-opcion { background: #1b2836; border-color: #2c3d50; }
 html[data-theme="dark"] .tema-opcion:hover { border-color: var(--brand-dm-accent); }
