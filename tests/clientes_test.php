@@ -153,3 +153,13 @@ prueba('D-52: el Supervisor ve los días y el límite de crédito del cliente', 
     igual(30, (int)($r['json']['dias_credito'] ?? 0), 'días:');
     igual(50000.0, (float)($r['json']['limite_credito'] ?? 0), 'límite:');
 });
+
+prueba('D-67: el alta de cliente regresa su id real y la auditoría lo registra bien (no 0)', function () use ($empC, $adminC) {
+    global $pdo;
+    $r = altaC($empC, $adminC, 'Cliente con id real');
+    $id = (int)($r['json']['id'] ?? 0);
+    verdadero($id > 0, 'el alta regresó un id real:');
+    $fila = $pdo->prepare("SELECT registro_id FROM auditoria WHERE tabla = 'clientes' AND accion = 'CREATE' ORDER BY id DESC LIMIT 1");
+    $fila->execute();
+    igual((string)$id, (string)$fila->fetchColumn(), 'registro_id de la auditoría coincide con el id real:');
+});
