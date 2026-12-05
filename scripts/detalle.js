@@ -476,6 +476,20 @@ function setupAltasDesdeOrden(tecnicosLista) {
         inputContacto.addEventListener('input', revisar);
         inputCliente.addEventListener('change', revisar);
         btnContacto.addEventListener('click', async () => {
+            // Es un clic único junto al campo de Contacto, fácil de dar sin querer
+            // al revisar la orden; se confirma para que quede claro que esto crea
+            // un contacto nuevo en el catálogo del cliente.
+            const nombreContacto = inputContacto.value.trim();
+            const ok = await AppDialogo.mostrar({
+                tipo: 'aviso',
+                titulo: '¿Guardar como contacto del cliente?',
+                mensaje: '"' + nombreContacto + '" se agregará al catálogo de contactos de ' + (inputCliente.value.trim() || 'este cliente') + '.',
+                botones: [
+                    { texto: 'Cancelar', valor: 'no', estilo: 'secundario' },
+                    { texto: 'Sí, agregar', valor: 'si', estilo: 'primario' }
+                ]
+            });
+            if (ok !== 'si') return;
             btnContacto.disabled = true;
             try {
                 const r = await fetch('../backend/agregar-contacto.php', {
