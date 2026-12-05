@@ -61,6 +61,10 @@ $stmt = $pdo->prepare('INSERT INTO clientes (nombre, rfc, direccion, telefono, c
 
 try {
     $guardado = $stmt->execute([$nombre, $rfc, $direccion, $telefono, $contactos, $email]);
+    // El id se captura aquí mismo, antes de soltar el candado: cualquier consulta
+    // posterior en esta misma conexión (aunque sea un SELECT, como RELEASE_LOCK)
+    // reinicia lastInsertId() a 0 si esa consulta no generó un id nuevo.
+    $nuevoId = $guardado ? (int)$pdo->lastInsertId() : 0;
 } catch (PDOException $e) {
     cliSoltarCandado($pdo, $candado);
     echo json_encode(['success' => false, 'message' => mensajeErrorPublico($e, 'No se pudo guardar el cliente. Inténtalo de nuevo.')], JSON_UNESCAPED_UNICODE);
@@ -68,7 +72,6 @@ try {
 }
 cliSoltarCandado($pdo, $candado);
 if ($guardado) {
-    $nuevoId = (int)$pdo->lastInsertId();
     sincronizarContactosCliente($nuevoId, $listaContactos);
     registrarAuditoria('clientes', $nuevoId, 'CREATE', null, [
         'nombre'    => $nombre,

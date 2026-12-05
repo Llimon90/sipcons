@@ -4,6 +4,20 @@ Mientras no haya cuota de Argon, los cambios de lógica de negocio se despliegan
 suite en verde y se anotan aquí para la auditoría de repaso cuando Argon vuelva.
 No se audita con modelos menores (la independencia es el objetivo). Ver `CLAUDE.md` regla 4.
 
+## 2026-12-05 — D-67: el alta de cliente regresaba id 0 (lastInsertId tras un SELECT)
+
+Reportado por el dueño en producción real: un cliente recién creado quedaba en la auditoría
+con `registro_id = 0`, aunque el cliente sí se guardó bien con su id real (298 en el caso
+reportado). Reproducido de forma determinista en local (no es un problema exclusivo de la
+base migrada): `backend/guardar-cliente.php` leía `$pdo->lastInsertId()` **después** de
+`cliSoltarCandado()` (`SELECT RELEASE_LOCK(...)`), y esa consulta posterior reinicia a 0 el
+id recordado por el driver de MySQL. Corregido capturando el id inmediatamente después del
+`INSERT`. Prueba nueva: `tests/clientes_test.php` (D-67). Suite completa: 432/432.
+**Punto a mirar con lupa:** revisé los demás usos de `lastInsertId()` en el backend que
+comparten el patrón de candado (`cliCandado`/`cliSoltarCandado`) y ninguno tiene el mismo
+problema de orden (`backend/lib/importar_helpers.php` ya capturaba el id antes de soltar el
+candado al final del lote).
+
 ## 2026-12-01 — Corte a producción real + `schema.sql` no reflejaba las migraciones 017/018/024
 
 Corte real de SIPCONS → Servidesk en `sipcons1_servidesk` (empresa 1), vía
