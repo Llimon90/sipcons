@@ -145,6 +145,7 @@ async function registrarIncidencia() {
   datos.append('falla', document.getElementById('falla').value);
   datos.append('fecha', document.getElementById('fecha').value);
   datos.append('tecnico', document.getElementById('tecnico').value);
+  datos.append('numero_serie', document.getElementById('numero_serie').value.trim());
   datos.append('status', document.getElementById('estatus').value);
   if (window.AppEstatus) datos.append('motivo_estatus', AppEstatus.motivoEstatus());
   datos.append('clave_envio', claveEnvio);
