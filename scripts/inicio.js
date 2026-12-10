@@ -93,9 +93,11 @@
 
         if (datos.carga.length || datos.carga_sin_tecnico) {
             var max = Math.max.apply(null, datos.carga.map(function (c) { return c.total; }).concat([datos.carga_sin_tecnico, 1]));
-            html += '<section class="ini-tarjeta"><h2>Carga por técnico <small>órdenes de servicio sin cerrar</small></h2><div class="ini-carga">' +
+            html += '<section class="ini-tarjeta"><h2>Carga por técnico <small>órdenes de servicio sin cerrar</small>' +
+                '<a href="public/informes.html?tab=overview">Ver en estadísticas</a></h2><div class="ini-carga">' +
                 datos.carga.slice(0, 8).map(function (c) {
-                    return '<div><span title="' + esc(c.tecnico) + '">' + esc(c.tecnico) + '</span><i><b style="width:' + Math.round(c.total * 100 / max) + '%"></b></i><em>' + c.total + '</em></div>';
+                    var enlace = 'public/informes.html?tab=overview&tecnico=' + encodeURIComponent(c.tecnico);
+                    return '<div><a href="' + enlace + '" title="' + esc(c.tecnico) + '">' + esc(c.tecnico) + '</a><i><b style="width:' + Math.round(c.total * 100 / max) + '%"></b></i><em>' + c.total + '</em></div>';
                 }).join('') +
                 (datos.carga_sin_tecnico ? '<div class="sin"><span>Sin técnico</span><i><b style="width:' + Math.round(datos.carga_sin_tecnico * 100 / max) + '%"></b></i><em>' + datos.carga_sin_tecnico + '</em></div>' : '') +
                 '</div></section>';

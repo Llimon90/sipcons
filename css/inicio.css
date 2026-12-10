@@ -161,7 +161,9 @@ html[data-theme="dark"] .ini {
 
 .ini-carga { padding: 12px 16px; display: flex; flex-direction: column; gap: 9px; }
 .ini-carga div { display: grid; grid-template-columns: 110px 1fr 28px; gap: 10px; align-items: center; font-size: 0.83rem; }
-.ini-carga span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ini-carga span, .ini-carga a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ini-carga a { color: var(--ini-texto); text-decoration: none; }
+.ini-carga a:hover, .ini-carga a:focus-visible { color: var(--ini-acento); text-decoration: underline; }
 .ini-carga i { height: 8px; border-radius: 4px; background: var(--ini-pista); overflow: hidden; display: block; }
 .ini-carga i b { display: block; height: 100%; border-radius: 4px; background: var(--ini-acento); }
 .ini-carga em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
