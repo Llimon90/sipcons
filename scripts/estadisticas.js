@@ -34,13 +34,35 @@ window.addEventListener('app-tema', function() {
     cargarEstadisticas();
 });
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     aplicarTemaGraficos();
     inicializarInterfaz();
     inicializarModalDrilldown();
-    poblarFiltros();
-    cargarEstadisticas();
+    await poblarFiltros();
+    aplicarFiltrosDesdeURL();
 });
+
+// Permite llegar desde otra pantalla (p. ej. "Carga por técnico" en Inicio) ya con la
+// pestaña y el técnico preseleccionados: ?tab=overview&tecnico=Nombre
+function aplicarFiltrosDesdeURL() {
+    const TABS_VALIDAS = ['direccion', 'overview', 'incidencias', 'tecnicos'];
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    const tecnico = params.get('tecnico');
+
+    if (tecnico) {
+        const selectTecnico = document.getElementById('tecnico');
+        if (selectTecnico && Array.from(selectTecnico.options).some(o => o.value === tecnico)) {
+            selectTecnico.value = tecnico;
+        }
+    }
+
+    if (tab && TABS_VALIDAS.includes(tab)) {
+        cambiarPestaña(tab);
+    } else {
+        cargarEstadisticas();
+    }
+}
 
 function inicializarInterfaz() {
     const tabs = document.querySelectorAll('.tab');
